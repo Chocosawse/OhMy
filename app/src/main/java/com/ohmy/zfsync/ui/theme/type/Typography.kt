@@ -12,7 +12,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.ohmy.zfsync.R
 
 /*
@@ -20,10 +19,11 @@ import com.ohmy.zfsync.R
  * photo names, over a neutral grotesque (Inter) for reading text, labels and controls, and a mono
  * (JetBrains Mono, [MonoFontFamily]) for data readouts.
  *
- * Every text style in the app comes from here, all on standard sizes:
+ * Every text style in the app comes from here, every size from Material 3's baseline scale:
  * - [AppTypography]: Material's fifteen roles (MaterialTheme.typography).
  * - [AppMonoTypography]: the mono roles, at Material's own sizes (MaterialTheme.monoTypography).
- * - [DateImprintTextStyle] and [FilmEdgeTextStyle]: two decorative faces, sized for their effect.
+ * - [DateImprintTextStyle] and [FilmEdgeTextStyle]: two decorative faces (the film's numbers are
+ *   sized by the film strip itself).
  * Emphasis (medium, bold) is a weight at the call site, never a new size.
  *
  * Both are variable fonts, subset to Latin (licenses in licenses/fonts). Newsreader also has an
@@ -92,51 +92,45 @@ val MonoFontFamily = FontFamily(
  */
 private val DateImprintFontFamily = FontFamily(Font(R.font.dseg7_classic_bold, FontWeight.Bold))
 
-private fun serif(family: FontFamily, size: Int, lineHeight: Int, letterSpacing: Float) = TextStyle(
-    fontFamily = family,
-    fontWeight = FontWeight.Normal,
-    fontSize = size.sp,
-    lineHeight = lineHeight.sp,
-    letterSpacing = letterSpacing.sp,
-)
+/**
+ * Material 3's baseline type scale (Compose's default Typography): every size, line height and
+ * letter spacing in the app comes from it. The roles below only set the faces and weights.
+ */
+private val Baseline = Typography()
 
-private fun sans(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Normal, letterSpacing: Float = 0f) = TextStyle(
-    fontFamily = Inter,
-    fontWeight = weight,
-    fontSize = size.sp,
-    lineHeight = lineHeight.sp,
-    letterSpacing = letterSpacing.sp,
-)
+/** [base]'s metrics in a Newsreader optical size, regular weight. */
+private fun serif(base: TextStyle, family: FontFamily) = base.copy(fontFamily = family, fontWeight = FontWeight.Normal)
+
+/** [base]'s metrics in Inter. */
+private fun sans(base: TextStyle, weight: FontWeight = FontWeight.Normal) = base.copy(fontFamily = Inter, fontWeight = weight)
 
 /**
- * Material's type scale, re-set. Sizes keep Material's roles: display/headline/titleLarge/
- * titleMedium are serif (titleMedium is the section header size), the rest Inter. Inter is set
- * without Material's added tracking, which is tuned for Roboto.
+ * Material's type scale, re-set: display/headline/titleLarge/titleMedium are serif (titleMedium is
+ * the section header size), the rest Inter.
  */
 val AppTypography = Typography(
-    displayLarge = serif(NewsreaderDisplay, size = 57, lineHeight = 64, letterSpacing = -1f),
-    displayMedium = serif(NewsreaderDisplay, size = 45, lineHeight = 52, letterSpacing = -0.75f),
-    displaySmall = serif(NewsreaderDisplay, size = 38, lineHeight = 44, letterSpacing = -0.5f),
-    headlineLarge = serif(NewsreaderHeadline, size = 34, lineHeight = 40, letterSpacing = -0.5f),
-    headlineMedium = serif(NewsreaderHeadline, size = 28, lineHeight = 34, letterSpacing = -0.25f),
-    headlineSmall = serif(NewsreaderHeadline, size = 24, lineHeight = 30, letterSpacing = -0.25f),
-    titleLarge = serif(NewsreaderTitle, size = 22, lineHeight = 28, letterSpacing = 0f),
-    titleMedium = serif(NewsreaderTitle, size = 18, lineHeight = 24, letterSpacing = 0f),
-    titleSmall = sans(size = 14, lineHeight = 20, weight = FontWeight.Medium),
-    bodyLarge = sans(size = 16, lineHeight = 24),
-    bodyMedium = sans(size = 14, lineHeight = 20),
-    bodySmall = sans(size = 12, lineHeight = 16),
-    labelLarge = sans(size = 14, lineHeight = 20, weight = FontWeight.Medium),
-    labelMedium = sans(size = 12, lineHeight = 16, weight = FontWeight.Medium, letterSpacing = 0.2f),
-    labelSmall = sans(size = 11, lineHeight = 16, weight = FontWeight.Medium, letterSpacing = 0.3f),
+    displayLarge = serif(Baseline.displayLarge, NewsreaderDisplay),
+    displayMedium = serif(Baseline.displayMedium, NewsreaderDisplay),
+    displaySmall = serif(Baseline.displaySmall, NewsreaderDisplay),
+    headlineLarge = serif(Baseline.headlineLarge, NewsreaderHeadline),
+    headlineMedium = serif(Baseline.headlineMedium, NewsreaderHeadline),
+    headlineSmall = serif(Baseline.headlineSmall, NewsreaderHeadline),
+    titleLarge = serif(Baseline.titleLarge, NewsreaderTitle),
+    titleMedium = serif(Baseline.titleMedium, NewsreaderTitle),
+    titleSmall = sans(Baseline.titleSmall, weight = FontWeight.Medium),
+    bodyLarge = sans(Baseline.bodyLarge),
+    bodyMedium = sans(Baseline.bodyMedium),
+    bodySmall = sans(Baseline.bodySmall),
+    labelLarge = sans(Baseline.labelLarge, weight = FontWeight.Medium),
+    labelMedium = sans(Baseline.labelMedium, weight = FontWeight.Medium),
+    labelSmall = sans(Baseline.labelSmall, weight = FontWeight.Medium),
 )
 
 /**
  * The mono roles, for data readouts (status, timestamps, exposure, file numbers): fixed-width
  * digits keep values from jittering as they change. Material has no mono roles, so these follow
- * its naming and reuse its sizes: [monoLarge] is bodyLarge's 16sp, [monoMedium] labelMedium's
- * 12sp and [monoSmall] labelSmall's 11sp. Tracked a little, like Material's labels, since mono
- * text here is mostly short and often in capitals.
+ * its naming and take its sizes: [monoLarge] is bodyLarge's, [monoMedium] labelMedium's and
+ * [monoSmall] labelSmall's, tracking included.
  */
 @Immutable
 data class MonoTypography(
@@ -148,18 +142,13 @@ data class MonoTypography(
     val monoSmall: TextStyle,
 )
 
-private fun mono(size: Int, lineHeight: Int, letterSpacing: Float) = TextStyle(
-    fontFamily = MonoFontFamily,
-    fontWeight = FontWeight.Normal,
-    fontSize = size.sp,
-    lineHeight = lineHeight.sp,
-    letterSpacing = letterSpacing.sp,
-)
+/** [base]'s metrics in JetBrains Mono, regular weight. */
+private fun mono(base: TextStyle) = base.copy(fontFamily = MonoFontFamily, fontWeight = FontWeight.Normal)
 
 val AppMonoTypography = MonoTypography(
-    monoLarge = mono(size = 16, lineHeight = 24, letterSpacing = 0f),
-    monoMedium = mono(size = 12, lineHeight = 16, letterSpacing = 0.5f),
-    monoSmall = mono(size = 11, lineHeight = 16, letterSpacing = 1f),
+    monoLarge = mono(Baseline.bodyLarge),
+    monoMedium = mono(Baseline.labelMedium),
+    monoSmall = mono(Baseline.labelSmall),
 )
 
 /** The mono roles, beside MaterialTheme.typography. */
@@ -169,18 +158,19 @@ val MaterialTheme.monoTypography: MonoTypography
     get() = AppMonoTypography
 
 /**
- * The photo's date imprint: DSEG7's seven-segment digits, like a film camera's LED date back. A
- * fixed size, not relative to the photo, so it's never large on a big screen.
+ * The photo's date imprint: DSEG7's seven-segment digits, like a film camera's LED date back, at
+ * bodyMedium's size. Fixed, not relative to the photo, so it's never large on a big screen.
  */
-val DateImprintTextStyle = TextStyle(
+val DateImprintTextStyle = Baseline.bodyMedium.copy(
     fontFamily = DateImprintFontFamily,
     fontWeight = FontWeight.Bold,
-    fontSize = 14.sp,
 )
 
-/** The film strip's edge numbers, printed between the sprocket holes: tiny, as on real film. */
+/**
+ * The film strip's edge numbers, printed between the sprocket holes as on real film. Their size is
+ * the film's, not a text role's: the strip sets it from its own perforation band.
+ */
 val FilmEdgeTextStyle = TextStyle(
     fontFamily = MonoFontFamily,
-    fontSize = 7.sp,
-    letterSpacing = 0.5.sp,
+    letterSpacing = Baseline.labelSmall.letterSpacing,
 )

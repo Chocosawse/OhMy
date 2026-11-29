@@ -114,6 +114,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -1057,8 +1058,11 @@ private fun CarouselSlot(
     content: @Composable () -> Unit,
 ) {
     val slotModifier = if (film != null) {
-        val edgeLabel = remember(frameNumber, textMeasurer, film) {
-            frameNumber?.let { textMeasurer.measure(it.toString().padStart(2, '0'), film.edgeTextStyle) }
+        // Sized by the film itself: as tall as the band between the strip's edge and its top
+        // sprocket row allows, like the numbers printed on real film.
+        val edgeSize = with(LocalDensity.current) { (SprocketInset - EdgeLabelInset).toSp() }
+        val edgeLabel = remember(frameNumber, textMeasurer, film, edgeSize) {
+            frameNumber?.let { textMeasurer.measure(it.toString().padStart(2, '0'), film.edgeTextStyle.copy(fontSize = edgeSize)) }
         }
         Modifier
             .width(ThumbnailSize)
