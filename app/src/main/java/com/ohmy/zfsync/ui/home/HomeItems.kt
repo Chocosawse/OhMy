@@ -16,38 +16,38 @@ import java.time.LocalDateTime
 
 /**
  * One item of the home screen's scrolling content, in order. The list and the grid lay out the
- * same entries (with the same keys), so switching layouts can keep the same photo at the top.
+ * same items (with the same keys), so switching layouts can keep the same photo at the top.
  */
 @Immutable
-sealed interface HomeEntry {
+sealed interface HomeItem {
     val key: Any
     val contentType: String
 
     /** Everything above the photos: header, status, connection card, library row. Always first. */
-    data object Header : HomeEntry {
+    data object HeaderItem : HomeItem {
         override val key get() = "header"
         override val contentType get() = "header"
     }
 
-    data class SectionHeader(val title: SectionTitle, val first: Boolean) : HomeEntry {
+    data class SectionHeader(val title: SectionTitle, val first: Boolean) : HomeItem {
         override val key get() = "section-$title"
         override val contentType get() = "section"
     }
 
-    data object Empty : HomeEntry {
-        override val key get() = "empty"
-        override val contentType get() = "empty"
-    }
-
     /** [index] is the photo's position in the viewer's order (photosNewestFirst). */
-    data class Photo(val photo: SyncedPhoto, val index: Int) : HomeEntry {
+    data class Photo(val photo: SyncedPhoto, val index: Int) : HomeItem {
         override val key: Any get() = photo.uri
         override val contentType get() = "photo"
     }
 
-    data class Pending(val pending: PendingPhoto) : HomeEntry {
+    data class Pending(val pending: PendingPhoto) : HomeItem {
         override val key get() = "pending-${pending.handle}"
         override val contentType get() = "pending"
+    }
+
+    data object Empty : HomeItem {
+        override val key get() = "empty"
+        override val contentType get() = "empty"
     }
 }
 
@@ -55,21 +55,21 @@ sealed interface HomeEntry {
  * The header, then [ordered] (newest first, the viewer's order) with the shots still on their
  * way sorted in among them, in sections as of [today].
  */
-fun homeEntries(ordered: List<SyncedPhoto>, pending: List<PendingPhoto>, today: LocalDate, now: LocalDateTime): List<HomeEntry> {
-    val items: List<HomeEntry> = pending.map { HomeEntry.Pending(it) } + ordered.mapIndexed { index, photo -> HomeEntry.Photo(photo, index) }
-    fun takenAt(entry: HomeEntry): LocalDateTime = when (entry) {
-        is HomeEntry.Photo -> entry.photo.takenAt()
+fun homeEntries(ordered: List<SyncedPhoto>, pending: List<PendingPhoto>, today: LocalDate, now: LocalDateTime): List<HomeItem> {
+    val items: List<HomeItem> = pending.map { HomeItem.Pending(it) } + ordered.mapIndexed { index, photo -> HomeItem.Photo(photo, index) }
+    fun takenAt(entry: HomeItem): LocalDateTime = when (entry) {
+        is HomeItem.Photo -> entry.photo.takenAt()
         // A shot the camera gave no time for has only just been taken.
-        is HomeEntry.Pending -> entry.pending.capturedAt ?: now
+        is HomeItem.Pending -> entry.pending.capturedAt ?: now
         else -> now
     }
     // Stable: photos keep their order (already newest first), and pending shots go before photos taken at the same moment.
     val sorted = items.sortedByDescending(::takenAt)
     return buildList {
-        add(HomeEntry.Header)
-        if (sorted.isEmpty()) add(HomeEntry.Empty)
+        add(HomeItem.HeaderItem)
+        if (sorted.isEmpty()) add(HomeItem.Empty)
         sectionsOf(sorted, today, ::takenAt).forEachIndexed { index, section ->
-            add(HomeEntry.SectionHeader(section.title, first = index == 0))
+            add(HomeItem.SectionHeader(section.title, first = index == 0))
             addAll(section.items)
         }
     }

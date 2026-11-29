@@ -1,4 +1,4 @@
-package com.ohmy.zfsync.ui.theme
+package com.ohmy.zfsync.ui.theme.type
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -22,7 +22,6 @@ import com.ohmy.zfsync.R
  * headings, sturdier shapes for smaller titles.
  */
 
-@OptIn(ExperimentalTextApi::class)
 private fun newsreader(opticalSize: Float) = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium).map { weight ->
         Font(
@@ -40,7 +39,6 @@ internal val NewsreaderDisplay = newsreader(opticalSize = 72f)
 internal val NewsreaderHeadline = newsreader(opticalSize = 36f)
 internal val NewsreaderTitle = newsreader(opticalSize = 20f)
 
-@OptIn(ExperimentalTextApi::class)
 internal val Inter = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold).flatMap { weight ->
         listOf(
@@ -64,7 +62,6 @@ internal val Inter = FontFamily(
  * JetBrains Mono, for data readouts (file names, exposure, timestamps), where fixed-width digits
  * keep values from jittering as they change. Variable, so real bold rather than a synthetic one.
  */
-@OptIn(ExperimentalTextApi::class)
 val MonoFontFamily = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map { weight ->
         Font(
@@ -81,6 +78,30 @@ val MonoFontFamily = FontFamily(
  * spaces and the colon only; no apostrophe.
  */
 val DateImprintFontFamily = FontFamily(Font(R.font.dseg7_classic_bold, FontWeight.Bold))
+
+val SmallMono = TextStyle(fontFamily = MonoFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
+val fontHeader = 20.sp
+val fontLarge = 18.sp
+
+val displayLargeSize = 57.sp
+val displayMediumSize = 45.sp
+val displaySmallSize = 38.sp
+val headlineLargeSize = 34.sp
+val headlineMediumSize = 28.sp
+val headlineSmallSize = 24.sp
+
+
+/** The camera and lens line: serif, a size between the file name and a headline. */
+val GearStyle = TextStyle(
+    fontFamily = NewsreaderTitle,
+    fontWeight = FontWeight.Medium,
+    fontSize = fontHeader,
+    lineHeight = 26.sp,
+)
+
+
+/** An exposure reading's value: bold mono, still the card's largest text, its label above it small. */
+val ReadingStyle = TextStyle(fontFamily = MonoFontFamily, fontWeight = FontWeight.Bold, fontSize = fontLarge, lineHeight = 22.sp)
 
 private fun serif(family: FontFamily, size: Int, lineHeight: Int, letterSpacing: Float) = TextStyle(
     fontFamily = family,

@@ -6,9 +6,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.ohmy.zfsync.ui.theme.type.AppTypography
+import com.ohmy.zfsync.ui.theme.type.MonoFontFamily
+import com.ohmy.zfsync.ui.theme.type.NewsreaderDisplay
 
 /**
- * The home screen's type styles, in the app's three faces. Where one of [AppTypography]'s styles
+ * The home screen's type styles, in the app's three faces. Where one of [com.ohmy.zfsync.ui.theme.type.AppTypography]'s styles
  * is within 2sp of the size wanted it's used (with only the weight or leading changed), so the
  * home screen stays on the app's type scale. Colors are left to the caller (see HomeColors).
  */

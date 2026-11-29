@@ -69,17 +69,17 @@ import coil.request.ImageRequest
 import com.ohmy.zfsync.R
 import com.ohmy.zfsync.core.model.PendingPhoto
 import com.ohmy.zfsync.core.model.SyncedPhoto
-import com.ohmy.zfsync.ui.home.HomeEntry
+import com.ohmy.zfsync.ui.home.HomeItem
 import com.ohmy.zfsync.ui.home.SectionTitle
 import com.ohmy.zfsync.ui.home.fileTitle
 import com.ohmy.zfsync.ui.theme.HomeTypography
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
 import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
-import com.ohmy.zfsync.ui.theme.animationsEnabled
-import com.ohmy.zfsync.ui.theme.fadeSpec
+import com.ohmy.zfsync.ui.motion.animationsEnabled
+import com.ohmy.zfsync.ui.motion.fadeSpec
 import com.ohmy.zfsync.ui.theme.onSurfaceTertiary
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.pressExpand
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.pressExpand
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.filterNotNull
@@ -105,9 +105,9 @@ private val ThumbnailTextGap = 16.dp
  */
 @Composable
 internal fun HomePhotoList(
-    entries: List<HomeEntry>,
+    entries: List<HomeItem>,
     listState: LazyListState,
-    selection: HomeSelection,
+    selection: MutableHomeSelectionStream,
     onPhotoClick: (index: Int) -> Unit,
     header: @Composable () -> Unit,
     sectionTitle: @Composable (SectionTitle) -> String,
@@ -144,7 +144,7 @@ internal fun HomePhotoList(
             .verticalFadingEdges(listState)
             .dragToSelect(
                 listState = listState,
-                selectableKeys = { latestEntries.mapNotNull { (it as? HomeEntry.Photo)?.photo?.uri } },
+                selectableKeys = { latestEntries.mapNotNull { (it as? HomeItem.Photo)?.photo?.uri } },
                 selection = { selection.selected },
                 onSelectionChange = selection::set,
                 haptics = haptics,
@@ -161,28 +161,28 @@ internal fun HomePhotoList(
             Column(
                 modifier = Modifier
                     .animateItem(
-                        fadeInSpec = if (entry is HomeEntry.Photo || entry is HomeEntry.Pending) fadeIn else fadeSpec(),
+                        fadeInSpec = if (entry is HomeItem.Photo || entry is HomeItem.Pending) fadeIn else fadeSpec(),
                         // Off while the header resizes (the connection card opening or closing): every
                         // frame moves the photos, and each would restart its slide, lagging and juddering.
                         placementSpec = if (slidePhotos) overshootSpec() else null,
-                        fadeOutSpec = if (entry is HomeEntry.Pending) tween(handover) else fadeSpec(),
+                        fadeOutSpec = if (entry is HomeItem.Pending) tween(handover) else fadeSpec(),
                     )
                     // Everything but the header fades as the layout switches.
-                    .then(if (entry == HomeEntry.Header) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() }),
+                    .then(if (entry == HomeItem.HeaderItem) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() }),
             ) {
                 when (entry) {
-                    HomeEntry.Header -> Box(Modifier.padding(horizontal = ScreenHorizontalPadding)) { header() }
-                    is HomeEntry.SectionHeader -> HomeSectionHeader(
+                    HomeItem.HeaderItem -> Box(Modifier.padding(horizontal = ScreenHorizontalPadding)) { header() }
+                    is HomeItem.SectionHeader -> HomeSectionHeader(
                         title = sectionTitle(entry.title),
                         first = entry.first,
                         modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
                     )
-                    HomeEntry.Empty -> EmptyText(stringResource(R.string.photos_section_all_empty))
-                    is HomeEntry.Pending -> {
+                    HomeItem.Empty -> EmptyText(stringResource(R.string.photos_section_all_empty))
+                    is HomeItem.Pending -> {
                         PendingRow(entry.pending)
                         RowDivider()
                     }
-                    is HomeEntry.Photo -> {
+                    is HomeItem.Photo -> {
                         val photo = entry.photo
                         PhotoRow(
                             photo = photo,
@@ -210,7 +210,7 @@ internal const val PENDING_HANDOVER_MILLIS = 200
 @Composable
 internal fun RevealOnRequest(
     photoTransition: PhotoTransitionState,
-    entries: List<HomeEntry>,
+    entries: List<HomeItem>,
     scrollIntoView: suspend (index: Int, uri: Uri) -> Unit,
 ) {
     val latestEntries by rememberUpdatedState(entries)

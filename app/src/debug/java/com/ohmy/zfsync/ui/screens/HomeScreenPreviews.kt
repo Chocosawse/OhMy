@@ -21,7 +21,7 @@ import com.ohmy.zfsync.ui.theme.paletteName
 private const val MOCK_WIDTH = 720
 private const val MOCK_HEIGHT = 948
 
-private fun palette(name: String): ThemeChoice = ThemeChoice.all.firstOrNull { it.paletteName == name } ?: ThemeChoice.System
+private fun palette(name: String): ThemeChoice = ThemeChoice.allThemeChoices.firstOrNull { it.paletteName == name } ?: ThemeChoice.System
 
 private val Newspaper = palette("Newspaper")
 

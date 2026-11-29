@@ -56,11 +56,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.ohmy.zfsync.ui.theme.MOTION_DURATION_MILLIS
-import com.ohmy.zfsync.ui.theme.animatePop
-import com.ohmy.zfsync.ui.theme.fadeSpec
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.pop
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.animatePop
+import com.ohmy.zfsync.ui.motion.fadeSpec
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.pop
 
 /** One entry of an [ActionFabMenu]. */
 @Immutable

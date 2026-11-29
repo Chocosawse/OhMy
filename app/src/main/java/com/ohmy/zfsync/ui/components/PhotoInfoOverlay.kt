@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
@@ -39,9 +38,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohmy.zfsync.core.model.ExposureInfo
-import com.ohmy.zfsync.ui.theme.DateImprintFontFamily
-import com.ohmy.zfsync.ui.theme.MonoFontFamily
-import com.ohmy.zfsync.ui.theme.NewsreaderTitle
+import com.ohmy.zfsync.ui.theme.type.DateImprintFontFamily
+import com.ohmy.zfsync.ui.theme.type.MonoFontFamily
+import com.ohmy.zfsync.ui.theme.type.NewsreaderTitle
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -81,19 +80,6 @@ private fun contrast(a: Color, b: Color): Float {
     val (lighter, darker) = listOf(a.luminance(), b.luminance()).sortedDescending()
     return (lighter + 0.05f) / (darker + 0.05f)
 }
-
-private val SmallMono = TextStyle(fontFamily = MonoFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
-
-/** The camera and lens line: serif, a size between the file name and a headline. */
-private val GearStyle = TextStyle(
-    fontFamily = NewsreaderTitle,
-    fontWeight = FontWeight.Medium,
-    fontSize = 20.sp,
-    lineHeight = 26.sp,
-)
-
-/** An exposure reading's value: bold mono, still the card's largest text, its label above it small. */
-private val ReadingStyle = TextStyle(fontFamily = MonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
 
 /**
  * Top-left: the file name in a small tab (tagged [rawTag] when [hasRaw]), over the camera and lens

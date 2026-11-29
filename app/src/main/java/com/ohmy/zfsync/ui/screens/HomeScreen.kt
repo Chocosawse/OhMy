@@ -123,27 +123,27 @@ import com.ohmy.zfsync.core.model.SyncUiState
 import com.ohmy.zfsync.core.model.photosNewestFirst
 import com.ohmy.zfsync.ui.components.ActionFabMenu
 import com.ohmy.zfsync.ui.components.ActionPill
-import com.ohmy.zfsync.ui.components.ChevronDownIcon
-import com.ohmy.zfsync.ui.components.EyeIcon
-import com.ohmy.zfsync.ui.components.EyeOffIcon
+import com.ohmy.zfsync.ui.components.icons.ChevronDownIcon
+import com.ohmy.zfsync.ui.components.icons.EyeIcon
+import com.ohmy.zfsync.ui.components.icons.EyeOffIcon
 import com.ohmy.zfsync.ui.components.FabAction
 import com.ohmy.zfsync.ui.components.FabSize
 import com.ohmy.zfsync.ui.components.FastScrubber
-import com.ohmy.zfsync.ui.components.GridLayoutIcon
+import com.ohmy.zfsync.ui.components.icons.GridLayoutIcon
 import com.ohmy.zfsync.ui.components.HomePhotoGrid
 import com.ohmy.zfsync.ui.components.HomePhotoList
-import com.ohmy.zfsync.ui.components.ListLayoutIcon
+import com.ohmy.zfsync.ui.components.icons.ListLayoutIcon
 import com.ohmy.zfsync.ui.components.PhotoTransitionState
 import com.ohmy.zfsync.ui.components.ScrubSection
-import com.ohmy.zfsync.ui.components.SelectIcon
-import com.ohmy.zfsync.ui.components.SettingsGearIcon
+import com.ohmy.zfsync.ui.components.icons.SelectIcon
+import com.ohmy.zfsync.ui.components.icons.SettingsGearIcon
 import com.ohmy.zfsync.ui.components.asScrubTarget
 import com.ohmy.zfsync.ui.components.openRaws
 import com.ohmy.zfsync.ui.components.rememberHomeSelection
 import com.ohmy.zfsync.ui.components.rememberPhotoDragOut
 import com.ohmy.zfsync.ui.components.sharePhotos
 import com.ohmy.zfsync.ui.home.DayPart
-import com.ohmy.zfsync.ui.home.HomeEntry
+import com.ohmy.zfsync.ui.home.HomeItem
 import com.ohmy.zfsync.ui.home.HomeLayout
 import com.ohmy.zfsync.ui.home.HomeStatus
 import com.ohmy.zfsync.ui.home.SectionTitle
@@ -157,10 +157,10 @@ import com.ohmy.zfsync.ui.home.rememberToday
 import com.ohmy.zfsync.ui.home.syncProgress
 import com.ohmy.zfsync.ui.theme.HomeTypography
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
-import com.ohmy.zfsync.ui.theme.MOTION_DURATION_MILLIS
-import com.ohmy.zfsync.ui.theme.OvershootEasing
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.OvershootEasing
 import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
-import com.ohmy.zfsync.ui.theme.animationsEnabled
+import com.ohmy.zfsync.ui.motion.animationsEnabled
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
@@ -353,7 +353,7 @@ fun HomeScreen(
         }
         val topPhoto = visible.firstOrNull { i ->
             val entry = entries.getOrNull(i)
-            entry is HomeEntry.Photo || entry is HomeEntry.Pending
+            entry is HomeItem.Photo || entry is HomeItem.Pending
         }
         if (animate) photosAlpha.animateTo(0f, tween(LAYOUT_FADE_OUT_MILLIS)) else photosAlpha.snapTo(0f)
         // Set before the other layout is first measured, so its very first frame is already there.
@@ -467,7 +467,7 @@ fun HomeScreen(
         // The fast scrubber along the right edge: below the pinned status row, and ending above
         // the FAB so the two never overlap.
         val scrubSections = entries.mapIndexedNotNull { index, entry ->
-            (entry as? HomeEntry.SectionHeader)?.let { ScrubSection(index, sectionTitle(it.title)) }
+            (entry as? HomeItem.SectionHeader)?.let { ScrubSection(index, sectionTitle(it.title)) }
         }
         FastScrubber(
             target = when (shownLayout) {

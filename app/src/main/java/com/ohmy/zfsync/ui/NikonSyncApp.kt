@@ -37,8 +37,8 @@ import com.ohmy.zfsync.ui.screens.HomeScreen
 import com.ohmy.zfsync.ui.screens.PhotoViewerScreen
 import com.ohmy.zfsync.ui.screens.SettingsScreen
 import com.ohmy.zfsync.ui.screens.fabBottomMargin
-import com.ohmy.zfsync.ui.theme.overshootExitSpec
-import com.ohmy.zfsync.ui.theme.overshootSpec
+import com.ohmy.zfsync.ui.motion.overshootExitSpec
+import com.ohmy.zfsync.ui.motion.overshootSpec
 
 /**
  * Insets the home screen pads by: top and sides only. Their photo list runs to the

@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
  * long-press turns it on by selecting, and deselecting the last photo then leaves it.
  */
 @Stable
-class HomeSelection(selected: Set<Uri> = emptySet(), startedEmpty: Boolean = false) {
+class MutableHomeSelectionStream(selected: Set<Uri> = emptySet(), startedEmpty: Boolean = false) {
     var selected by mutableStateOf(selected)
         private set
 
@@ -49,12 +49,12 @@ class HomeSelection(selected: Set<Uri> = emptySet(), startedEmpty: Boolean = fal
     }
 
     companion object {
-        val Saver = listSaver<HomeSelection, Any>(
+        val Saver = listSaver<MutableHomeSelectionStream, Any>(
             save = { listOf(it.startedEmpty) + it.selected.toList() },
-            restore = { saved -> HomeSelection(saved.drop(1).map { it as Uri }.toSet(), saved.first() as Boolean) },
+            restore = { saved -> MutableHomeSelectionStream(saved.drop(1).map { it as Uri }.toSet(), saved.first() as Boolean) },
         )
     }
 }
 
 @Composable
-fun rememberHomeSelection(): HomeSelection = rememberSaveable(saver = HomeSelection.Saver) { HomeSelection() }
+fun rememberHomeSelection(): MutableHomeSelectionStream = rememberSaveable(saver = MutableHomeSelectionStream.Saver) { MutableHomeSelectionStream() }

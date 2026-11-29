@@ -26,5 +26,5 @@ class HomeScreenStateProvider : PreviewParameterProvider<SyncUiState> {
 
 /** Every theme the picker offers. */
 class ThemeChoiceProvider : PreviewParameterProvider<ThemeChoice> {
-    override val values = ThemeChoice.all.asSequence()
+    override val values = ThemeChoice.allThemeChoices.asSequence()
 }

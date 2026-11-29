@@ -1,8 +1,11 @@
-package com.ohmy.zfsync.ui.theme
+package com.ohmy.zfsync.ui.theme.palettes
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.chocosawse.design.ColorPalette
+import com.ohmy.zfsync.ui.theme.AdjustedPalette
+import com.ohmy.zfsync.ui.theme.HomeColors
+import com.ohmy.zfsync.ui.theme.completeHomeColors
 
 /*
  * Newsprint: warm off-white paper, near-black ink, warm greys between. The accent is the ink
@@ -28,7 +31,7 @@ private val TerracottaNight = Color(0xFFE39A7F)
 
 /**
  * The off-white, black-accent palette behind the app's editorial look. An app palette rather than
- * one of cs-design's built-ins; [ThemeChoice.all] lists it after them.
+ * one of cs-design's built-ins; [com.ohmy.zfsync.ui.theme.ThemeChoice.Companion.allThemeChoices] lists it after them.
  */
 object NewspaperPalette : ColorPalette(
     name = "Newspaper",

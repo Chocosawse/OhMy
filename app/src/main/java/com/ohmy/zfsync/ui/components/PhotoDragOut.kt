@@ -51,7 +51,7 @@ private val BadgeSize = 28.dp
  * the drop), so it can copy or attach them like a drop from any gallery.
  */
 @Composable
-internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: HomeSelection): (Uri) -> Boolean {
+internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: MutableHomeSelectionStream): (Uri) -> Boolean {
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

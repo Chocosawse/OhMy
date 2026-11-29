@@ -3,6 +3,8 @@ package com.ohmy.zfsync.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.ohmy.zfsync.ui.theme.palettes.HoneyGoldPalette
+import com.ohmy.zfsync.ui.theme.palettes.NewspaperPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

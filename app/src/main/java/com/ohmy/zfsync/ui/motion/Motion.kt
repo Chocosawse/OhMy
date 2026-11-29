@@ -1,4 +1,4 @@
-package com.ohmy.zfsync.ui.theme
+package com.ohmy.zfsync.ui.motion
 
 import android.provider.Settings
 import androidx.compose.animation.core.Easing
@@ -24,6 +24,16 @@ import androidx.compose.ui.platform.LocalContext
  */
 
 private const val OVERSHOOT_TENSION = 1.5f
+private const val CASCADE_MAX_STEP_MILLIS = 60
+private const val CASCADE_MAX_SPREAD_MILLIS = 200
+/**
+ * Smallest scale a popped layer is given; invisibly small, and fully transparent by then anyway.
+ * At exactly 0 a layer's transform can't be inverted, which is how touches are mapped into it,
+ * and a layer that stays composed while hidden could stop receiving touches once shown again.
+ */
+private const val MIN_LAYER_SCALE = 0.001f
+
+const val MOTION_DURATION_MILLIS = 350
 
 /** Ease-out with a slight (~8%) overshoot: Android's OvershootInterpolator formula at a low tension. */
 val OvershootEasing = Easing { t ->
@@ -36,8 +46,6 @@ val OvershootEasing = Easing { t ->
  * overshoot on something shrinking to zero would dip below zero (e.g. a mirrored, negative scale).
  */
 val OvershootExitEasing = Easing { t -> 1f - OvershootEasing.transform(1f - t) }
-
-const val MOTION_DURATION_MILLIS = 350
 
 fun <T> overshootSpec(delayMillis: Int = 0): FiniteAnimationSpec<T> =
     tween(MOTION_DURATION_MILLIS, delayMillis, OvershootEasing)
@@ -56,8 +64,6 @@ fun <T> photoTransitionSpec(): FiniteAnimationSpec<T> =
 /** A plain fade in or out, no overshoot: for things that should appear and disappear quietly. */
 fun <T> fadeSpec(): FiniteAnimationSpec<T> = tween(MOTION_DURATION_MILLIS, easing = FastOutSlowInEasing)
 
-private const val CASCADE_MAX_STEP_MILLIS = 60
-private const val CASCADE_MAX_SPREAD_MILLIS = 200
 
 /**
  * Stagger delay for one item of a row that pops in from both ends toward the middle (and, when
@@ -66,7 +72,7 @@ private const val CASCADE_MAX_SPREAD_MILLIS = 200
  * long rows so the whole cascade stays within [CASCADE_MAX_SPREAD_MILLIS].
  */
 fun cascadeDelayMillis(position: Int, first: Int, last: Int, showing: Boolean): Int {
-    if (position < first || position > last) return 0
+    if (position !in first..last) return 0
     val maxDepth = (last - first) / 2
     if (maxDepth == 0) return 0
     val depth = minOf(position - first, last - position)
@@ -94,13 +100,6 @@ fun Modifier.pop(progress: () -> Float): Modifier = graphicsLayer {
     scaleY = layerScale(p)
     alpha = p.coerceIn(0f, 1f)
 }
-
-/**
- * Smallest scale a popped layer is given; invisibly small, and fully transparent by then anyway.
- * At exactly 0 a layer's transform can't be inverted, which is how touches are mapped into it,
- * and a layer that stays composed while hidden could stop receiving touches once shown again.
- */
-private const val MIN_LAYER_SCALE = 0.001f
 
 /** [scale] for a layer that may still be touched once it's back: kept just above 0 (see [MIN_LAYER_SCALE]). */
 fun layerScale(scale: Float): Float = scale.coerceAtLeast(MIN_LAYER_SCALE)

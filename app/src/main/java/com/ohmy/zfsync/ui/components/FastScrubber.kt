@@ -44,9 +44,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.ohmy.zfsync.ui.theme.AppTypography
+import com.ohmy.zfsync.ui.theme.type.AppTypography
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
-import com.ohmy.zfsync.ui.theme.animationsEnabled
+import com.ohmy.zfsync.ui.motion.animationsEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
