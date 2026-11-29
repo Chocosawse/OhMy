@@ -4,6 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.ohmy.zfsync.ui.theme.palettes.HoneyGoldPalette
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

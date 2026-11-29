@@ -19,8 +19,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -35,13 +37,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,6 +53,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -74,9 +82,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
@@ -92,7 +105,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -100,30 +112,36 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ohmy.zfsync.R
 import com.ohmy.zfsync.core.model.ConnectionState
 import com.ohmy.zfsync.core.model.SavedCameraCredentials
 import com.ohmy.zfsync.core.model.SyncUiState
 import com.ohmy.zfsync.core.model.photosNewestFirst
+import com.ohmy.zfsync.ui.components.ActionFabMenu
 import com.ohmy.zfsync.ui.components.ActionPill
-import com.ohmy.zfsync.ui.components.ChevronDownIcon
-import com.ohmy.zfsync.ui.components.EyeIcon
-import com.ohmy.zfsync.ui.components.EyeOffIcon
-import com.ohmy.zfsync.ui.components.GridLayoutIcon
+import com.ohmy.zfsync.ui.components.FabAction
+import com.ohmy.zfsync.ui.components.FabSize
+import com.ohmy.zfsync.ui.components.FastScrubber
 import com.ohmy.zfsync.ui.components.HomePhotoGrid
 import com.ohmy.zfsync.ui.components.HomePhotoList
-import com.ohmy.zfsync.ui.components.ListLayoutIcon
 import com.ohmy.zfsync.ui.components.PhotoTransitionState
-import com.ohmy.zfsync.ui.components.SelectIcon
-import com.ohmy.zfsync.ui.components.SettingsGearIcon
+import com.ohmy.zfsync.ui.components.ScrubSection
+import com.ohmy.zfsync.ui.components.asScrubTarget
+import com.ohmy.zfsync.ui.components.icons.ChevronDownIcon
+import com.ohmy.zfsync.ui.components.icons.EyeIcon
+import com.ohmy.zfsync.ui.components.icons.EyeOffIcon
+import com.ohmy.zfsync.ui.components.icons.GridLayoutIcon
+import com.ohmy.zfsync.ui.components.icons.ListLayoutIcon
+import com.ohmy.zfsync.ui.components.icons.SelectIcon
+import com.ohmy.zfsync.ui.components.icons.SettingsGearIcon
 import com.ohmy.zfsync.ui.components.openRaws
 import com.ohmy.zfsync.ui.components.rememberHomeSelection
 import com.ohmy.zfsync.ui.components.rememberPhotoDragOut
 import com.ohmy.zfsync.ui.components.sharePhotos
 import com.ohmy.zfsync.ui.home.DayPart
-import com.ohmy.zfsync.ui.home.HomeEntry
+import com.ohmy.zfsync.ui.home.HomeItem
 import com.ohmy.zfsync.ui.home.HomeLayout
 import com.ohmy.zfsync.ui.home.HomeStatus
 import com.ohmy.zfsync.ui.home.SectionTitle
@@ -135,21 +153,40 @@ import com.ohmy.zfsync.ui.home.lastSyncText
 import com.ohmy.zfsync.ui.home.needsSetup
 import com.ohmy.zfsync.ui.home.rememberToday
 import com.ohmy.zfsync.ui.home.syncProgress
-import com.ohmy.zfsync.ui.theme.HomeTypography
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.OvershootEasing
+import com.ohmy.zfsync.ui.motion.animationsEnabled
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
-import com.ohmy.zfsync.ui.theme.OvershootEasing
 import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
-import com.ohmy.zfsync.ui.theme.animationsEnabled
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.ohmy.zfsync.ui.theme.type.monoTypography
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Gap between the floating pill and the bottom inset (navigation bar or keyboard). */
 private val PillBottomMargin = 24.dp
 
 /** Leaves room at the bottom of the content so the floating pill never covers the last photos. */
 private val PillClearance = 88.dp + PillBottomMargin
+
+/** The home screen's FAB: its margin from the bottom inset. */
+private val FabBottomMargin = 24.dp
+
+/** The FAB's margin from the screen's side: the viewer FAB's, so the two line up. */
+private val FabEndMargin = 12.dp
+
+/** The scrubber's margin below the pinned status row. */
+private val ScrubberTopMargin = 16.dp
+
+/** The scrubber's clearance from the FAB below it. */
+private val ScrubberMargin = 12.dp
+
+/** How far a scroll must go (px per event) to hide or show the FAB, so a nudge doesn't flicker it. */
+private const val FAB_HIDE_SLOP = 2f
+
+/** Behind the FAB's open actions: everything else dimmed, as in the viewer. */
+private val FabDimColor = Color.Black.copy(alpha = 0.3f)
 
 /** The status row and progress rule, pinned at the top once the title has scrolled away. */
 private val PinnedHeight = 48.dp + 3.dp
@@ -191,6 +228,10 @@ fun HomeScreen(
     onBrowseAlbums: () -> Unit,
     modifier: Modifier = Modifier,
     photoTransition: PhotoTransitionState? = null,
+    /** The FAB's height above the bottom inset: the viewer FAB's (fabBottomMargin), so the two line up. */
+    fabBottomMargin: Dp = 0.dp,
+    /** Told whether the FAB is showing, for the viewer's own FAB to carry on from it. */
+    onFabShownChange: (Boolean) -> Unit = {},
     /** Whether Settings is showing over this screen: the gear turns as it opens and closes. */
     settingsOpen: Boolean = false,
     today: LocalDate = rememberToday(),
@@ -244,6 +285,22 @@ fun HomeScreen(
     // The layout on screen: it follows [layout] once the photos have faded out (see below).
     var shownLayout by remember { mutableStateOf(layout) }
     val photosAlpha = remember { Animatable(1f) }
+
+    // The FAB: open or not, and hidden while scrolling down through the photos (back on
+    // scrolling up). Only finger scrolls count; the scrubber and "scroll to top" leave it be.
+    var fabExpanded by remember { mutableStateOf(false) }
+    var fabHidden by remember { mutableStateOf(false) }
+    val fabShown = !fabHidden && !selection.active
+    val latestOnFabShownChange by rememberUpdatedState(onFabShownChange)
+    LaunchedEffect(fabShown) { latestOnFabShownChange(fabShown) }
+    val fabAutoHide = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -FAB_HIDE_SLOP) fabHidden = true else if (available.y > FAB_HIDE_SLOP) fabHidden = false
+                return Offset.Zero
+            }
+        }
+    }
     // Where the status row starts within the header, so it pins exactly as it reaches the top.
     val statusTop = remember { mutableIntStateOf(Int.MAX_VALUE) }
     val pinned by remember {
@@ -294,7 +351,7 @@ fun HomeScreen(
         }
         val topPhoto = visible.firstOrNull { i ->
             val entry = entries.getOrNull(i)
-            entry is HomeEntry.Photo || entry is HomeEntry.Pending
+            entry is HomeItem.Photo || entry is HomeItem.Pending
         }
         if (animate) photosAlpha.animateTo(0f, tween(LAYOUT_FADE_OUT_MILLIS)) else photosAlpha.snapTo(0f)
         // Set before the other layout is first measured, so its very first frame is already there.
@@ -356,6 +413,12 @@ fun HomeScreen(
     }
     val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
     val bottomPadding = bottomInset + if (selection.active) PillClearance else 0.dp
+    // The FAB clears the system's home gesture too, not just the navigation bar it's drawn over:
+    // the gesture's zone reaches higher, and a hold-and-slide starting in it goes home instead.
+    val fabBottomInset = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures)
+        .only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+    // Level with the viewer's FAB (above its carousel), unless that's within the home gesture.
+    val fabBottom = maxOf(bottomInset + fabBottomMargin, fabBottomInset + FabBottomMargin)
 
     // Keeps the pill's count steady while it animates out after the selection is cleared,
     // instead of flashing "0 selected".
@@ -369,7 +432,7 @@ fun HomeScreen(
         val dragOut = rememberPhotoDragOut(ordered, selection)
         // Only the photos fade as the layout switches (see above); the rest stays put.
         val contentAlpha = { photosAlpha.value }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().nestedScroll(fabAutoHide)) {
             when (shownLayout) {
                 HomeLayout.List -> HomePhotoList(
                     entries = entries,
@@ -399,6 +462,26 @@ fun HomeScreen(
                 )
             }
         }
+        // The fast scrubber along the right edge: below the pinned status row, and ending above
+        // the FAB so the two never overlap.
+        val scrubSections = entries.mapIndexedNotNull { index, entry ->
+            (entry as? HomeItem.SectionHeader)?.let { ScrubSection(index, sectionTitle(it.title)) }
+        }
+        FastScrubber(
+            target = when (shownLayout) {
+                HomeLayout.List -> remember(listState) { listState.asScrubTarget() }
+                HomeLayout.Grid -> remember(gridState) { gridState.asScrubTarget() }
+            },
+            sections = scrubSections,
+            // A fixed height: from under the pinned status row down to just above the FAB.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = PinnedHeight + ScrubberTopMargin,
+                    bottom = fabBottom + FabSize + ScrubberMargin,
+                ),
+        )
+
         // On the page's own color, no shadow: the photos simply pass under it. It covers the
         // header's own row exactly as that reaches the top, so it simply takes over.
         if (pinned) {
@@ -412,6 +495,55 @@ fun HomeScreen(
                 ProgressRule(progress)
             }
         }
+
+        // With the FAB's actions open, everything else dims (a plain fade) and a touch anywhere
+        // on it closes them, as in the viewer.
+        val fabDim by animateFloatAsState(if (fabExpanded) 1f else 0f, tween(if (animate) MOTION_DURATION_MILLIS else 0), label = "fabDim")
+        if (fabExpanded || fabDim > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = fabDim }
+                    .background(FabDimColor)
+                    .pointerInput(fabExpanded) {
+                        if (!fabExpanded) return@pointerInput
+                        // Takes the whole gesture, so nothing beneath scrolls meanwhile.
+                        awaitEachGesture {
+                            awaitFirstDown().consume()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                            fabExpanded = false
+                        }
+                    },
+            )
+        }
+        // Solid, in the theme's primary: settings and back to the top. Out of the way while
+        // scrolling down through the photos, and while selecting (the pill has the bottom then).
+        ActionFabMenu(
+            actions = listOf(
+                FabAction(Icons.Default.Settings, stringResource(R.string.settings_title), onOpenSettings),
+                FabAction(Icons.Default.KeyboardArrowUp, stringResource(R.string.home_scroll_to_top)) {
+                    scope.launch {
+                        when (shownLayout) {
+                            HomeLayout.List -> listState.animateScrollToItem(0)
+                            HomeLayout.Grid -> gridState.animateScrollToItem(0)
+                        }
+                    }
+                },
+            ),
+            expanded = fabExpanded,
+            onExpandedChange = { fabExpanded = it },
+            visible = fabShown,
+            contentDescription = stringResource(R.string.home_actions),
+            closeDescription = stringResource(R.string.home_actions_close),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = FabEndMargin, bottom = fabBottom),
+        )
 
         ActionPill(
             visible = selection.active,
@@ -517,11 +649,12 @@ private fun HomeHeader(
     Column(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(kickerText(today), style = HomeTypography.kicker, color = colors.muted)
+                Text(kickerText(today), style = MaterialTheme.monoTypography.monoSmall, color = colors.muted)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.home_title),
-                    style = HomeTypography.title,
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Medium,
                     color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -620,9 +753,9 @@ private fun StatusRow(status: HomeStatus, lastSyncMillis: Long?, today: LocalDat
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatusIndicator(filled = status is HomeStatus.Connected, pulsing = status is HomeStatus.Connecting)
-            Text(label, style = HomeTypography.status, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 1)
+            Text(label, style = MaterialTheme.monoTypography.monoMedium, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 1)
             if (ssid != null) {
-                Text(ssid, style = HomeTypography.status, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(ssid, style = MaterialTheme.monoTypography.monoMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(
@@ -631,7 +764,7 @@ private fun StatusRow(status: HomeStatus, lastSyncMillis: Long?, today: LocalDat
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (summary != null) {
-                Text(summary, style = HomeTypography.status, color = if (summaryLive) colors.ink else colors.muted, maxLines = 1)
+                Text(summary, style = MaterialTheme.monoTypography.monoMedium, color = if (summaryLive) colors.ink else colors.muted, maxLines = 1)
             }
             Icon(
                 ChevronDownIcon,
@@ -748,7 +881,7 @@ private fun ConnectionCard(
                     ssid.isBlank() -> stringResource(R.string.connect_button)
                     else -> stringResource(R.string.connect_button_to, ssid.trim())
                 }
-                Text(label, style = HomeTypography.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (connectionState is ConnectionState.Error) {
                 Text(connectionState.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -764,12 +897,13 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             if (ssid != null) stringResource(R.string.card_connected_title, ssid) else stringResource(R.string.card_connected_title_plain),
-            style = HomeTypography.cardTitle,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Medium,
             color = colors.ink,
         )
         Text(
             if (cameraIp != null) stringResource(R.string.card_connected_text_ip, cameraIp) else stringResource(R.string.card_connected_text),
-            style = HomeTypography.body,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.ink,
         )
         if (syncError != null) {
@@ -785,7 +919,7 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
             .clickable(role = Role.Button, onClick = onDisconnect),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.sync_disconnect_button), style = HomeTypography.button, color = colors.ink)
+        Text(stringResource(R.string.sync_disconnect_button), style = MaterialTheme.typography.labelLarge, color = colors.ink)
     }
 }
 
@@ -794,7 +928,7 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
 private fun SetupSteps() {
     val colors = LocalHomeColors.current
     Column {
-        Text(stringResource(R.string.card_setup_title), style = HomeTypography.cardTitle, color = colors.ink)
+        Text(stringResource(R.string.card_setup_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium, color = colors.ink)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val menu = stringResource(R.string.card_step_1_menu)
@@ -819,20 +953,14 @@ private fun SetupSteps() {
     }
 }
 
-private val StepNumberStyle = TextStyle(
-    fontFamily = HomeTypography.status.fontFamily,
-    fontSize = 12.sp,
-    lineHeight = 16.sp,
-)
-
 @Composable
 private fun Step(number: String, text: AnnotatedString) {
     val colors = LocalHomeColors.current
     Row {
         // Nudged down to sit on the text's first line.
-        Text(number, style = StepNumberStyle, color = colors.muted, modifier = Modifier.padding(top = 2.dp))
+        Text(number, style = MaterialTheme.monoTypography.monoMedium, color = colors.muted, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.size(14.dp))
-        Text(text, style = HomeTypography.body, color = colors.ink)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
     }
 }
 
@@ -912,14 +1040,14 @@ private fun UnderlinedField(
     val focused by interactionSource.collectIsFocusedAsState()
     val ink = if (enabled) colors.ink else colors.ink.copy(alpha = 0.38f)
     Column(modifier = modifier) {
-        Text(label, style = HomeTypography.fieldLabel, color = colors.muted)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.muted)
         Spacer(Modifier.height(4.dp))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
             singleLine = true,
-            textStyle = HomeTypography.fieldValue.copy(color = ink),
+            textStyle = MaterialTheme.monoTypography.monoLarge.copy(color = ink),
             cursorBrush = SolidColor(colors.ink),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
@@ -993,6 +1121,6 @@ private fun LibraryTab(text: String, active: Boolean, onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = HomeTypography.tab, color = if (active) colors.ink else colors.muted)
+        Text(text, style = MaterialTheme.typography.titleLarge, color = if (active) colors.ink else colors.muted)
     }
 }

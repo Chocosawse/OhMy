@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.chocosawse.design.AppTheme
 import com.chocosawse.design.ColorPalette
+import com.ohmy.zfsync.ui.theme.palettes.HoneyGoldPalette
+import com.ohmy.zfsync.ui.theme.palettes.NewspaperPalette
+import com.ohmy.zfsync.ui.theme.type.AppTypography
 
 /** The color theme in effect: the system's colors, or one of cs-design's palettes. */
 sealed interface ThemeChoice {
@@ -31,7 +34,7 @@ sealed interface ThemeChoice {
         private val palettes: List<ColorPalette> get() = ColorPalette.builtIns + appPalettes
 
         /** Everything the theme picker offers, in order. */
-        val all: List<ThemeChoice> get() = listOf(System) + palettes.map(::Palette)
+        val allThemeChoices: List<ThemeChoice> get() = listOf(System) + palettes.map(::Palette)
 
         /** Names palettes used to have, mapped to their current ones, so a saved choice survives a rename. */
         private val renamedPalettes = mapOf("Nikon Yellow" to "Honey Gold")
@@ -84,7 +87,7 @@ fun OhMyTheme(
     }
 }
 
-/** The enclosing theme's shapes, the given [colorScheme] and [homeColors], and the app's own [AppTypography]. */
+/** The enclosing theme's shapes, the given [colorScheme] and [homeColors], and the app's own [com.ohmy.zfsync.ui.theme.type.AppTypography]. */
 @Composable
 private fun WithAppTypography(colorScheme: ColorScheme, homeColors: HomeColors, content: @Composable () -> Unit) {
     MaterialTheme(

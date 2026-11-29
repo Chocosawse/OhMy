@@ -4,10 +4,12 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,10 +56,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.ohmy.zfsync.ui.theme.MOTION_DURATION_MILLIS
-import com.ohmy.zfsync.ui.theme.animatePop
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.pop
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.animatePop
+import com.ohmy.zfsync.ui.motion.fadeSpec
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.pop
 
 /** One entry of an [ActionFabMenu]. */
 @Immutable
@@ -72,8 +75,11 @@ private const val ACTION_HOVER_SCALE = 1.08f
 /** Stagger between actions popping in (nearest the FAB first) or out (farthest first). */
 private const val ACTION_CASCADE_STEP_MILLIS = 50
 
-/** Between Material's small and regular FABs: present without outweighing the photo. Matches the exposure card's height, so the two line up. */
-internal val FabSize = 48.dp
+/** Material's regular FAB size. The viewer's exposure card matches its height, so the two line up. */
+internal val FabSize = 56.dp
+
+/** The FAB's drop shadow: a bit, not the full 6dp of Material's resting FAB. */
+private val FabShadow = 3.dp
 
 /** Closed: Material's FAB shape, a rounded square (16dp corners). */
 private val FabClosedCorner = 16.dp
@@ -102,6 +108,14 @@ fun ActionFabMenu(
     contentDescription: String,
     closeDescription: String,
     modifier: Modifier = Modifier,
+    /** The FAB's fill: the viewer's translucent dark by default, over the photo. */
+    containerColor: Color = InfoBoxColor,
+    contentColor: Color = Color.White,
+    /**
+     * Whether showing and hiding is a fade at full size rather than a pop: as the viewer opens
+     * over the home screen's FAB in the same place, and as it closes back onto it.
+     */
+    fade: Boolean = false,
 ) {
     val view = LocalView.current
     val latestActions by rememberUpdatedState(actions)
@@ -130,6 +144,10 @@ fun ActionFabMenu(
     val showActions by remember(count) { derivedStateOf { latestExpanded || pops.any { it.value > 0f } } }
 
     val fabPop = animatePop(visible)
+    // Starts transparent, so an FAB visible from its first frame (the viewer opening over the
+    // home screen's) still fades in, rather than starting where it's headed.
+    val fabFade = remember { Animatable(0f) }
+    LaunchedEffect(visible) { fabFade.animateTo(if (visible) 1f else 0f, fadeSpec()) }
     val fabScale by animateFloatAsState(
         if (visible && (expanded || pressed)) FAB_EXPANDED_SCALE else 1f,
         overshootSpec(),
@@ -181,13 +199,17 @@ fun ActionFabMenu(
 
         Surface(
             shape = RoundedCornerShape(corner),
-            // The small boxes' denser dark (the caption date's): still the photo's overlay rather
-            // than a solid block on it, but firm enough to read as a button over a bright photo.
-            // No shadow, which would show through the fill.
-            color = InfoBoxColor,
-            contentColor = Color.White,
+            // In the viewer, the small boxes' denser dark (the caption date's): still the photo's
+            // overlay rather than a solid block on it, but firm enough to read as a button over a
+            // bright photo. On the home screen, the theme's primary.
+            color = containerColor,
+            contentColor = contentColor,
+            // A little lift off what's beneath, short of Material's resting FAB elevation.
+            // Only on a solid fill: through a translucent one (the viewer's), the shadow beneath
+            // shows as a darker square in the middle of the button.
+            shadowElevation = if (containerColor.alpha >= 1f) FabShadow else 0.dp,
             modifier = Modifier
-                .pop { fabPop.value }
+                .then(if (fade) Modifier.graphicsLayer { alpha = fabFade.value } else Modifier.pop { fabPop.value })
                 .onPlaced { fabCoordinates[0] = it }
                 .semantics {
                     role = Role.Button
@@ -264,11 +286,14 @@ fun ActionFabMenu(
 @Composable
 private fun ActionRow(action: FabAction, hovered: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val scale by animateFloatAsState(if (hovered) ACTION_HOVER_SCALE else 1f, overshootSpec(), label = "actionHover")
+    // Highlighted in the FAB's colors; otherwise dark, to read over any photo.
+    val textColor = if (hovered) MaterialTheme.colorScheme.onPrimary else Color.White
     Surface(
         shape = RoundedCornerShape(50),
-        // Highlighted in the FAB's colors; otherwise dark, to read over any photo.
         color = if (hovered) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.6f),
-        contentColor = if (hovered) MaterialTheme.colorScheme.onPrimary else Color.White,
+        contentColor = textColor,
+        // Outlined in its own text color, like the selection pill.
+        border = BorderStroke(1.dp, textColor),
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale

@@ -36,8 +36,9 @@ import com.ohmy.zfsync.ui.screens.AlbumsScreen
 import com.ohmy.zfsync.ui.screens.HomeScreen
 import com.ohmy.zfsync.ui.screens.PhotoViewerScreen
 import com.ohmy.zfsync.ui.screens.SettingsScreen
-import com.ohmy.zfsync.ui.theme.overshootExitSpec
-import com.ohmy.zfsync.ui.theme.overshootSpec
+import com.ohmy.zfsync.ui.screens.fabBottomMargin
+import com.ohmy.zfsync.ui.motion.overshootExitSpec
+import com.ohmy.zfsync.ui.motion.overshootSpec
 
 /**
  * Insets the home screen pads by: top and sides only. Their photo list runs to the
@@ -78,6 +79,8 @@ fun NikonSyncApp(viewModel: CameraViewModel = viewModel()) {
     // Links a photo's list row and the viewer, for the photo's move between them. Already open
     // when the viewer is restored (e.g. after rotation), so it doesn't replay.
     val photoTransition = remember { PhotoTransitionState(initiallyOpen = viewerIndex != null) }
+    // Whether the home screen's FAB is showing, for the viewer's FAB (in the same place) to fade in from.
+    var homeFabShown by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -111,6 +114,8 @@ fun NikonSyncApp(viewModel: CameraViewModel = viewModel()) {
                     onBrowseAlbums = { showAlbums = true },
                     photoTransition = photoTransition,
                     settingsOpen = showSettings,
+                    fabBottomMargin = fabBottomMargin(carouselStyle),
+                    onFabShownChange = { homeFabShown = it },
                     modifier = Modifier.windowInsetsPadding(ScreenInsets),
                 )
             }
@@ -131,6 +136,8 @@ fun NikonSyncApp(viewModel: CameraViewModel = viewModel()) {
                     showInfo = showPhotoInfo,
                     onShowInfoChange = viewModel::setShowPhotoInfo,
                     dateStyle = dateStyle,
+                    // Whether the home screen's FAB was showing as the viewer opened.
+                    fabCarriesOver = remember { homeFabShown },
                 )
             }
 

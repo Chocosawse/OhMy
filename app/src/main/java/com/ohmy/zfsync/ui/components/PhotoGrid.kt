@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,18 +55,18 @@ import com.ohmy.zfsync.R
 import com.ohmy.zfsync.core.model.PendingPhoto
 import com.ohmy.zfsync.core.model.SyncedPhoto
 import com.ohmy.zfsync.core.model.takenAt
-import com.ohmy.zfsync.ui.home.HomeEntry
+import com.ohmy.zfsync.ui.home.HomeItem
 import com.ohmy.zfsync.ui.home.SectionTitle
 import com.ohmy.zfsync.ui.home.fileNumber
 import com.ohmy.zfsync.ui.home.fileTitle
 import com.ohmy.zfsync.ui.home.gridCells
-import com.ohmy.zfsync.ui.theme.HomeTypography
+import com.ohmy.zfsync.ui.motion.animationsEnabled
+import com.ohmy.zfsync.ui.motion.fadeSpec
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.pressExpand
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
 import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
-import com.ohmy.zfsync.ui.theme.animationsEnabled
-import com.ohmy.zfsync.ui.theme.fadeSpec
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.pressExpand
+import com.ohmy.zfsync.ui.theme.type.monoTypography
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -112,9 +113,9 @@ private object HomeGridCells : GridCells {
  */
 @Composable
 internal fun HomePhotoGrid(
-    entries: List<HomeEntry>,
+    entries: List<HomeItem>,
     gridState: LazyGridState,
-    selection: HomeSelection,
+    selection: MutableHomeSelectionStream,
     onPhotoClick: (index: Int) -> Unit,
     header: @Composable () -> Unit,
     sectionTitle: @Composable (SectionTitle) -> String,
@@ -135,9 +136,9 @@ internal fun HomePhotoGrid(
     var gridWidthPx by remember { mutableIntStateOf(0) }
     val columns = with(density) { gridColumns(gridWidthPx - 2 * startPaddingPx) }
     val cells = remember(entries, columns) {
-        gridCells(entries, columns) { it !is HomeEntry.Photo && it !is HomeEntry.Pending }
+        gridCells(entries, columns) { it !is HomeItem.Photo && it !is HomeItem.Pending }
             .zip(entries)
-            .mapNotNull { (cell, entry) -> if (cell != null && entry is HomeEntry.Photo) entry.photo.uri to cell else null }
+            .mapNotNull { (cell, entry) -> if (cell != null && entry is HomeItem.Photo) entry.photo.uri to cell else null }
             .toMap()
     }
     val latestCells by rememberUpdatedState(cells)
@@ -166,7 +167,7 @@ internal fun HomePhotoGrid(
             .dragToSelect(
                 gridState = gridState,
                 startPaddingPx = startPaddingPx,
-                selectableKeys = { latestEntries.mapNotNull { (it as? HomeEntry.Photo)?.photo?.uri } },
+                selectableKeys = { latestEntries.mapNotNull { (it as? HomeItem.Photo)?.photo?.uri } },
                 cellOf = { latestCells },
                 selection = { selection.selected },
                 onSelectionChange = selection::set,
@@ -182,32 +183,32 @@ internal fun HomePhotoGrid(
             key = { it.key },
             contentType = { it.contentType },
             span = { entry ->
-                if (entry is HomeEntry.Photo || entry is HomeEntry.Pending) GridItemSpan(1) else GridItemSpan(maxLineSpan)
+                if (entry is HomeItem.Photo || entry is HomeItem.Pending) GridItemSpan(1) else GridItemSpan(maxLineSpan)
             },
         ) { entry ->
             val fadeIn: FiniteAnimationSpec<Float> = tween(handover)
             val itemModifier = Modifier
                 .animateItem(
-                    fadeInSpec = if (entry is HomeEntry.Photo || entry is HomeEntry.Pending) fadeIn else fadeSpec(),
+                    fadeInSpec = if (entry is HomeItem.Photo || entry is HomeItem.Pending) fadeIn else fadeSpec(),
                     // Off while the header resizes (the connection card opening or closing): every
                         // frame moves the photos, and each would restart its slide, lagging and juddering.
                         placementSpec = if (slidePhotos) overshootSpec() else null,
-                    fadeOutSpec = if (entry is HomeEntry.Pending) tween(handover) else fadeSpec(),
+                    fadeOutSpec = if (entry is HomeItem.Pending) tween(handover) else fadeSpec(),
                 )
                 // Everything but the header fades as the layout switches.
-                .then(if (entry == HomeEntry.Header) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() })
+                .then(if (entry == HomeItem.HeaderItem) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() })
             when (entry) {
                 // The grid's content padding already insets it; it spans the content width.
-                HomeEntry.Header -> Box(itemModifier) { header() }
-                is HomeEntry.SectionHeader -> HomeSectionHeader(
+                HomeItem.HeaderItem -> Box(itemModifier) { header() }
+                is HomeItem.SectionHeader -> HomeSectionHeader(
                     title = sectionTitle(entry.title),
                     first = entry.first,
                     spacing = GridGap,
                     modifier = itemModifier,
                 )
-                HomeEntry.Empty -> Box(itemModifier) { EmptyText(stringResource(R.string.photos_section_all_empty), horizontalPadding = 0.dp) }
-                is HomeEntry.Pending -> PendingCell(entry.pending, itemModifier)
-                is HomeEntry.Photo -> PhotoCell(
+                HomeItem.Empty -> Box(itemModifier) { EmptyText(stringResource(R.string.photos_section_all_empty), horizontalPadding = 0.dp) }
+                is HomeItem.Pending -> PendingCell(entry.pending, itemModifier)
+                is HomeItem.Photo -> PhotoCell(
                     photo = entry.photo,
                     isSelected = entry.photo.uri in selection.selected,
                     onClick = { if (selection.active) selection.toggle(entry.photo.uri) else onPhotoClick(entry.index) },
@@ -324,7 +325,7 @@ private fun PendingCell(pending: PendingPhoto, modifier: Modifier = Modifier) {
     ) {
         Text(
             fileNumber(pending.filename),
-            style = HomeTypography.tileNumber,
+            style = MaterialTheme.monoTypography.monoSmall,
             color = colors.tileText,
             modifier = Modifier.align(Alignment.Center),
         )
@@ -334,7 +335,7 @@ private fun PendingCell(pending: PendingPhoto, modifier: Modifier = Modifier) {
             } else {
                 stringResource(R.string.pending_queued_chip)
             },
-            style = HomeTypography.tileChip,
+            style = MaterialTheme.monoTypography.monoSmall,
             color = colors.ink,
             modifier = Modifier
                 .align(Alignment.BottomStart)

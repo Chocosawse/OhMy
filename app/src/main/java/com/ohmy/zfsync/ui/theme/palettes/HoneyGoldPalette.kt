@@ -1,8 +1,9 @@
-package com.ohmy.zfsync.ui.theme
+package com.ohmy.zfsync.ui.theme.palettes
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.chocosawse.design.ColorPalette
+import com.ohmy.zfsync.ui.theme.AdjustedPalette
 
 /*
  * A deep honey gold on neutral blacks and greys. Gold is the accent in both modes, always with

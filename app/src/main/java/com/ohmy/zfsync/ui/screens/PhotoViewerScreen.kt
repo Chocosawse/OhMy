@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -67,6 +66,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -114,25 +114,25 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
@@ -154,6 +154,7 @@ import com.ohmy.zfsync.ui.components.DateStyle
 import com.ohmy.zfsync.ui.components.ExposureCard
 import com.ohmy.zfsync.ui.components.ExposureLabels
 import com.ohmy.zfsync.ui.components.FabAction
+import com.ohmy.zfsync.ui.components.FabSize
 import com.ohmy.zfsync.ui.components.PhotoGeometry
 import com.ohmy.zfsync.ui.components.PhotoTitleCard
 import com.ohmy.zfsync.ui.components.PhotoTransitionState
@@ -164,14 +165,15 @@ import com.ohmy.zfsync.ui.components.formatDateImprint
 import com.ohmy.zfsync.ui.components.openRaws
 import com.ohmy.zfsync.ui.components.sharePhotos
 import com.ohmy.zfsync.ui.components.viewerGeometry
-import com.ohmy.zfsync.ui.theme.MOTION_DURATION_MILLIS
-import com.ohmy.zfsync.ui.theme.animatePop
-import com.ohmy.zfsync.ui.theme.cascadeDelayMillis
-import com.ohmy.zfsync.ui.theme.fadeSpec
-import com.ohmy.zfsync.ui.theme.layerScale
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.photoTransitionSpec
-import com.ohmy.zfsync.ui.theme.pop
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.animatePop
+import com.ohmy.zfsync.ui.motion.cascadeDelayMillis
+import com.ohmy.zfsync.ui.motion.fadeSpec
+import com.ohmy.zfsync.ui.motion.layerScale
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.photoTransitionSpec
+import com.ohmy.zfsync.ui.motion.pop
+import com.ohmy.zfsync.ui.theme.type.FilmEdgeTextStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -207,6 +209,8 @@ fun PhotoViewerScreen(
     loadExposure: (suspend (Uri) -> ExposureInfo?)? = null,
     dateStyle: DateStyle = DateStyle.Imprint,
     systemConfirmsDelete: Boolean = false,
+    /** The screen it opens over had its FAB showing in the same place: this one fades in rather than popping. */
+    fabCarriesOver: Boolean = false,
 ) {
     // The pager and effects outlive recompositions, so they read the live list through this.
     val latestPhotos by rememberUpdatedState(photos)
@@ -277,6 +281,8 @@ fun PhotoViewerScreen(
     // This viewer is on its way out. Its own, not the shared transition's closing flag, which
     // stays set from the last close until the next viewer's opening resets it.
     var leaving by remember { mutableStateOf(false) }
+    // Still growing in from the photo's row: not yet fully open, and not on the way out.
+    val opening by remember { derivedStateOf { !leaving && photoTransition != null && photoTransition.progress.value < 1f } }
 
     // Closing: the current photo (maybe not the one opened) shrinks back into its row, which the
     // list first scrolls into view. A zoomed-in photo shrinks from where it's zoomed to.
@@ -486,25 +492,6 @@ fun PhotoViewerScreen(
         }
 
         val barInsets = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
-        // Top-right, mirroring the close button: shows or hides the floating info below.
-        IconButton(
-            onClick = { onShowInfoChange(!showInfo) },
-            enabled = controlsShown,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(barInsets)
-                .padding(8.dp)
-                .pop { closePop.value },
-        ) {
-            Icon(
-                // Always outlined, matching the close button's line weight; the info itself showing
-                // or not is the state.
-                Icons.Outlined.Info,
-                contentDescription = stringResource(if (showInfo) R.string.viewer_hide_info else R.string.viewer_show_info),
-                tint = Color.White,
-            )
-        }
-
         // The current photo's floating info: shown with the other controls, unless turned off.
         val currentPhoto = photos[pagerState.currentPage.coerceIn(0, photos.lastIndex)]
         if (loadExposure != null && currentPhoto.exposure == null) {
@@ -525,7 +512,7 @@ fun PhotoViewerScreen(
                 .padding(start = InfoEdgeMargin, top = 64.dp, end = if (dateStyle == DateStyle.Caption) 52.dp else InfoEdgeMargin)
                 .graphicsLayer { alpha = infoAlpha.value },
         )
-        // The caption date style: the camera's capture time, vertical, under the info button.
+        // The caption date style: the camera's capture time, vertical, at the top right.
         if (dateStyle == DateStyle.Caption) {
             currentExposure?.capturedAt?.let { capturedAt ->
                 CaptureTimeTag(
@@ -556,7 +543,7 @@ fun PhotoViewerScreen(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         // Clear of the FAB: its margin, its 48dp, and the same again between.
-                        .padding(start = InfoEdgeMargin, end = InfoEdgeMargin + 48.dp + InfoEdgeMargin)
+                        .padding(start = InfoEdgeMargin, end = InfoEdgeMargin + FabSize + InfoEdgeMargin)
                         .graphicsLayer { alpha = infoAlpha.value },
                 )
             }
@@ -615,6 +602,11 @@ fun PhotoViewerScreen(
                 FabAction(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.viewer_open_raw)) {
                     openRaws(context, listOf(photos[pagerState.currentPage]))
                 }.takeIf { currentPhoto.rawUri != null },
+                // Shows or hides the floating info (the title card, exposure card and date).
+                FabAction(
+                    Icons.Outlined.Info,
+                    stringResource(if (showInfo) R.string.viewer_hide_info else R.string.viewer_show_info),
+                ) { onShowInfoChange(!showInfo) },
                 FabAction(Icons.Default.Delete, stringResource(R.string.viewer_delete)) {
                     val photo = photos[pagerState.currentPage]
                     if (confirmDelete) pendingDelete = photo else deletePhoto(photo)
@@ -622,10 +614,14 @@ fun PhotoViewerScreen(
             ),
             expanded = actionsExpanded,
             onExpandedChange = { actionsExpanded = it },
-            // Shown and hidden with the other controls.
-            visible = controlsShown,
+            // Shown and hidden with the other controls; carrying on from the home screen's FAB,
+            // from the moment the viewer starts to open.
+            visible = controlsShown || (fabCarriesOver && opening && controlsVisible),
             contentDescription = stringResource(R.string.viewer_actions),
             closeDescription = stringResource(R.string.viewer_actions_close),
+            // Fading rather than popping as the viewer opens over the home screen's FAB (from the
+            // start, with the photo's move) and as it closes back onto it.
+            fade = (fabCarriesOver && opening) || leaving,
             // Docked bottom-right, just above the carousel, level with the exposure card: the
             // bottom column's insets and margin, plus the carousel and the gap above it.
             modifier = Modifier
@@ -633,7 +629,7 @@ fun PhotoViewerScreen(
                 .safeDrawingPadding()
                 .padding(
                     end = InfoEdgeMargin,
-                    bottom = 24.dp + (if (carouselStyle.filmLook != null) FilmStripHeight else CarouselHeight) + InfoToCarouselGap,
+                    bottom = fabBottomMargin(carouselStyle),
                 ),
         )
     }
@@ -1062,8 +1058,11 @@ private fun CarouselSlot(
     content: @Composable () -> Unit,
 ) {
     val slotModifier = if (film != null) {
-        val edgeLabel = remember(frameNumber, textMeasurer, film) {
-            frameNumber?.let { textMeasurer.measure(it.toString().padStart(2, '0'), film.edgeTextStyle) }
+        // Sized by the film itself: as tall as the band between the strip's edge and its top
+        // sprocket row allows, like the numbers printed on real film.
+        val edgeSize = with(LocalDensity.current) { (SprocketInset - EdgeLabelInset).toSp() }
+        val edgeLabel = remember(frameNumber, textMeasurer, film, edgeSize) {
+            frameNumber?.let { textMeasurer.measure(it.toString().padStart(2, '0'), film.edgeTextStyle.copy(fontSize = edgeSize)) }
         }
         Modifier
             .width(ThumbnailSize)
@@ -1205,6 +1204,12 @@ private val SelectionShift = (SelectedThumbnailSize - ThumbnailSize) / 2 + (Sele
 /** Leaves room above and below the current thumbnail for its grow animation to overshoot. */
 private val CarouselHeight = 60.dp
 
+/**
+ * The FAB's height above the bottom inset: the bottom column's margin, the carousel and the gap
+ * above it. The home screen's FAB sits at the same height, so the two line up.
+ */
+fun fabBottomMargin(style: CarouselStyle): Dp = 24.dp + (if (style.filmLook != null) FilmStripHeight else CarouselHeight) + InfoToCarouselGap
+
 // Film strip (v2): tall enough for the perforated edges around the frames; the selected frame
 // grows over them.
 private val FilmStripHeight = 72.dp
@@ -1262,7 +1267,7 @@ private val BlackFilmLook = FilmLook(
         litDense = Color(0xFF7A3416),
         litClear = Color(0xFFFFB46E),
     ),
-    edgeTextStyle = filmEdgeTextStyle(Color(0xCCE0A84A)),
+    edgeTextStyle = FilmEdgeTextStyle.copy(color = Color(0xCCE0A84A)),
     clearBaseUnderFrames = false,
     // Slight squircles: a rounded rectangle (about 15% of the frame) rather than a true
     // superellipse, which as a path clip is only anti-aliased by the GPU from Android 13.
@@ -1285,7 +1290,7 @@ private val AmberFilmLook = FilmLook(
         litDense = Color(0xE06A1A08),
         litClear = Color(0xD0F09A5C),
     ),
-    edgeTextStyle = filmEdgeTextStyle(Color(0xFF4A0003)),
+    edgeTextStyle = FilmEdgeTextStyle.copy(color = Color(0xFF4A0003)),
     clearBaseUnderFrames = true,
 )
 
@@ -1328,12 +1333,6 @@ private fun negativeFilter(dense: Color, clear: Color): ColorFilter {
 
 private val SprocketRim = Color.White.copy(alpha = 0.35f)
 private val SprocketRimWidth = 0.75.dp
-private fun filmEdgeTextStyle(color: Color) = TextStyle(
-    color = color,
-    fontSize = 7.sp,
-    fontFamily = FontFamily.Monospace,
-    letterSpacing = 0.5.sp,
-)
 
 @Stable
 /** Coil memory cache key of a photo's screen-sized image, as the viewer loads it. */
@@ -1451,7 +1450,12 @@ private fun ZoomableImage(
     var fullSizeWanted by remember(photo.uri) { mutableStateOf(false) }
     LaunchedEffect(zoomedIn) { if (zoomedIn) fullSizeWanted = true }
 
-    // The photo in its zoom layer, and over it (unzoomed, a fixed size) the date imprint.
+    // The photo in its zoom layer, and over it (unzoomed, a fixed size) the date imprint. Taps
+    // wait only DOUBLE_TAP_TIMEOUT_MILLIS for a second tap, so a single tap shows or hides the
+    // controls sooner.
+    val baseViewConfiguration = LocalViewConfiguration.current
+    val quickDoubleTap = remember(baseViewConfiguration) { QuickDoubleTapViewConfiguration(baseViewConfiguration) }
+    CompositionLocalProvider(LocalViewConfiguration provides quickDoubleTap) {
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -1514,6 +1518,7 @@ private fun ZoomableImage(
         if (imprint != null && imageSize.isSpecified && imageSize.width > 0f && imageSize.height > 0f) {
             DateImprint(text = imprint, imageSize = imageSize, alpha = imprintAlpha)
         }
+    }
     }
 }
 
@@ -1595,3 +1600,12 @@ private val InfoEdgeMargin = 12.dp
 
 /** Between the exposure card (and FAB) and the carousel below them. */
 private val InfoToCarouselGap = 10.dp
+
+/** How long a tap on the photo waits for a second one (a double-tap zoom): shorter than the system's 300ms. */
+private const val DOUBLE_TAP_TIMEOUT_MILLIS = 200L
+
+/** The system's view configuration, but with a quicker double-tap: see DOUBLE_TAP_TIMEOUT_MILLIS. */
+private class QuickDoubleTapViewConfiguration(base: ViewConfiguration) : ViewConfiguration by base {
+    override val doubleTapTimeoutMillis: Long get() = DOUBLE_TAP_TIMEOUT_MILLIS
+}
+

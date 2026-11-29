@@ -17,6 +17,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.util.Size
 import android.view.View
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,15 +52,16 @@ private val BadgeSize = 28.dp
  * the drop), so it can copy or attach them like a drop from any gallery.
  */
 @Composable
-internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: HomeSelection): (Uri) -> Boolean {
+internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: MutableHomeSelectionStream): (Uri) -> Boolean {
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val countTextSize = MaterialTheme.typography.labelMedium.fontSize
     val colors = LocalHomeColors.current
     val latestPhotos by rememberUpdatedState(photos)
     val latestColors by rememberUpdatedState(colors)
-    return remember(view, context, density) {
+    return remember(view, context, density, countTextSize) {
         drag@{ pressed: Uri ->
             if (context.findActivity()?.isInMultiWindowMode != true) return@drag false
             val selected = selection.selected
@@ -69,6 +71,7 @@ internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: HomeSele
             val sizePx = with(density) { ShadowSize.roundToPx() }
             val cornerPx = with(density) { ShadowCorner.toPx() }
             val badgePx = with(density) { BadgeSize.toPx() }
+            val countTextPx = with(density) { countTextSize.toPx() }
             val shadowColors = latestColors
             scope.launch {
                 // MediaStore's own thumbnail, small and usually cached, read off the main thread.
@@ -86,6 +89,7 @@ internal fun rememberPhotoDragOut(photos: List<SyncedPhoto>, selection: HomeSele
                     sizePx = sizePx,
                     cornerPx = cornerPx,
                     badgePx = badgePx,
+                    countTextPx = countTextPx,
                     tile = shadowColors.tile,
                     badge = shadowColors.accentFill,
                     onBadge = shadowColors.onAccent,
@@ -111,6 +115,8 @@ private class PhotoDragShadow(
     private val sizePx: Int,
     private val cornerPx: Float,
     private val badgePx: Float,
+    /** The count's size: labelMedium's, as the app's other small counts. */
+    private val countTextPx: Float,
     tile: Color,
     badge: Color,
     onBadge: Color,
@@ -120,7 +126,7 @@ private class PhotoDragShadow(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = onBadge.toArgb()
         textAlign = Paint.Align.CENTER
-        textSize = badgePx * 0.5f
+        textSize = countTextPx
         typeface = Typeface.DEFAULT_BOLD
     }
 

@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
@@ -30,18 +29,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ohmy.zfsync.core.model.ExposureInfo
-import com.ohmy.zfsync.ui.theme.DateImprintFontFamily
-import com.ohmy.zfsync.ui.theme.MonoFontFamily
-import com.ohmy.zfsync.ui.theme.NewsreaderTitle
+import com.ohmy.zfsync.ui.theme.type.AppMonoTypography
+import com.ohmy.zfsync.ui.theme.type.DateImprintTextStyle
+import com.ohmy.zfsync.ui.theme.type.MonoFontFamily
+import com.ohmy.zfsync.ui.theme.type.monoTypography
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -82,19 +80,6 @@ private fun contrast(a: Color, b: Color): Float {
     return (lighter + 0.05f) / (darker + 0.05f)
 }
 
-private val SmallMono = TextStyle(fontFamily = MonoFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
-
-/** The camera and lens line: serif, a size between the file name and a headline. */
-private val GearStyle = TextStyle(
-    fontFamily = NewsreaderTitle,
-    fontWeight = FontWeight.Medium,
-    fontSize = 20.sp,
-    lineHeight = 26.sp,
-)
-
-/** An exposure reading's value: bold mono, still the card's largest text, its label above it small. */
-private val ReadingStyle = TextStyle(fontFamily = MonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
-
 /**
  * Top-left: the file name in a small tab (tagged [rawTag] when [hasRaw]), over the camera and lens
  * in a larger serif box, e.g. "DSC_3785.JPG +RAW" above "NIKON Z f • Zuiko 90mm f/2". Without
@@ -115,7 +100,7 @@ fun PhotoTitleCard(filename: String, exposure: ExposureInfo?, hasRaw: Boolean, r
             } else {
                 AnnotatedString(filename)
             },
-            style = SmallMono,
+            style = MaterialTheme.monoTypography.monoMedium,
             color = color,
             maxLines = 1,
             // The boxes share a left edge, but this one's tighter inside (8dp to the box below's
@@ -127,7 +112,8 @@ fun PhotoTitleCard(filename: String, exposure: ExposureInfo?, hasRaw: Boolean, r
                 gear,
                 // A serif title, but at title rather than headline size: it names the photo's gear
                 // without taking a band of the photo.
-                style = GearStyle,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
                 color = color,
                 maxLines = 1,
                 modifier = Modifier.background(LightInfoBoxColor).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -156,16 +142,17 @@ fun ExposureCard(exposure: ExposureInfo?, labels: ExposureLabels, modifier: Modi
         modifier = modifier
             .fitWidth()
             .background(LightInfoBoxColor)
-            // 6 + 14 (label) + 22 (value) + 6 = 48dp, the FAB's height, so the two line up exactly.
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            // 8 + 16 (label) + 24 (value) + 8 = 56dp, the FAB's height, so the two line up exactly.
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         for ((label, value) in readings) {
             Column {
-                Text(label, style = SmallMono.copy(fontSize = 10.sp, lineHeight = 14.sp), color = color.copy(alpha = 0.7f), maxLines = 1)
+                Text(label, style = MaterialTheme.monoTypography.monoSmall, color = color.copy(alpha = 0.7f), maxLines = 1)
                 Text(
                     value,
-                    style = ReadingStyle,
+                    style = MaterialTheme.monoTypography.monoLarge,
+                    fontWeight = FontWeight.Bold,
                     color = color,
                     maxLines = 1,
                 )
@@ -183,7 +170,7 @@ data class ExposureLabels(val focalLength: String, val aperture: String, val shu
  */
 private fun withSmallUnit(text: String, unit: String): AnnotatedString = buildAnnotatedString {
     append(text.removeSuffix(unit).trimEnd())
-    withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal)) { append(unit) }
+    withStyle(SpanStyle(fontSize = AppMonoTypography.monoMedium.fontSize, fontWeight = FontWeight.Normal)) { append(unit) }
 }
 
 /** The imprint's lit segments, and the glow they cast on the film. */
@@ -192,9 +179,6 @@ private val ImprintGlow = Color(0xCCFF5500)
 
 /** How strongly the imprint shows: a little faded, as a real one is on the print. */
 private const val IMPRINT_OPACITY = 0.7f
-
-/** The imprint's size: fixed, not relative to the photo, so it's never large on a big screen. */
-private val IMPRINT_SIZE = 14.sp
 
 /** Its inset from the photo's corner: from the right edge, and (lower) from the top. */
 private val ImprintInset = 12.dp
@@ -221,11 +205,8 @@ fun DateImprint(text: String, imageSize: Size, alpha: () -> Float, modifier: Mod
     val safeTop = insets.getTop(density)
     val safeEnd = insets.getRight(density, layoutDirection)
     val style = remember(density) {
-        val digitPx = with(density) { IMPRINT_SIZE.toPx() }
-        TextStyle(
-            fontFamily = DateImprintFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = IMPRINT_SIZE,
+        val digitPx = with(density) { DateImprintTextStyle.fontSize.toPx() }
+        DateImprintTextStyle.copy(
             color = ImprintOrange,
             // A tight glow: enough to read as lit segments without smearing them.
             shadow = Shadow(ImprintGlow, blurRadius = digitPx * 0.25f),
@@ -303,7 +284,7 @@ enum class DateStyle(val key: String) {
 fun CaptureTimeTag(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = SmallMono,
+        style = MaterialTheme.monoTypography.monoMedium,
         color = infoTextColor(InfoBoxColor),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

@@ -80,7 +80,7 @@ fun SettingsScreen(
             }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item(key = "header-theme") { SettingsSectionHeader(stringResource(R.string.settings_section_theme)) }
-                items(ThemeChoice.all, key = { it.paletteName ?: "system" }) { choice ->
+                items(ThemeChoice.allThemeChoices, key = { it.paletteName ?: "system" }) { choice ->
                     ThemeRow(choice = choice, selected = choice == currentTheme, onClick = { onSelectTheme(choice) })
                 }
                 item(key = "header-gallery") { SettingsSectionHeader(stringResource(R.string.settings_section_gallery)) }

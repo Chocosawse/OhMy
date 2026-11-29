@@ -1,4 +1,4 @@
-package com.ohmy.zfsync.ui.theme
+package com.ohmy.zfsync.ui.motion
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.Interaction

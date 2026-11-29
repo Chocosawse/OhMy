@@ -44,13 +44,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ohmy.zfsync.R
 import com.ohmy.zfsync.core.model.SyncedPhoto
-import com.ohmy.zfsync.ui.theme.MOTION_DURATION_MILLIS
-import com.ohmy.zfsync.ui.theme.OvershootEasing
-import com.ohmy.zfsync.ui.theme.animatePop
-import com.ohmy.zfsync.ui.theme.cascadeDelayMillis
-import com.ohmy.zfsync.ui.theme.overshootSpec
-import com.ohmy.zfsync.ui.theme.pop
-import com.ohmy.zfsync.ui.theme.pressExpand
+import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
+import com.ohmy.zfsync.ui.motion.OvershootEasing
+import com.ohmy.zfsync.ui.motion.animatePop
+import com.ohmy.zfsync.ui.motion.cascadeDelayMillis
+import com.ohmy.zfsync.ui.motion.overshootSpec
+import com.ohmy.zfsync.ui.motion.pop
+import com.ohmy.zfsync.ui.motion.pressExpand
 
 /**
  * Floating pill of photo actions, shared by the viewer (over a black backdrop) and the list's
