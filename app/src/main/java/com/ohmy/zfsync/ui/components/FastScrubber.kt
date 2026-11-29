@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +45,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.ohmy.zfsync.ui.theme.type.AppTypography
 import com.ohmy.zfsync.ui.theme.LocalHomeColors
 import com.ohmy.zfsync.ui.motion.animationsEnabled
 import kotlinx.coroutines.delay
@@ -267,7 +267,7 @@ internal fun FastScrubber(target: ScrubTarget, sections: List<ScrubSection>, mod
         currentSection?.let { section ->
             Text(
                 section.title,
-                style = AppTypography.titleMedium,
+                style = MaterialTheme.typography.titleMedium,
                 color = colors.background,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -123,17 +123,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
@@ -174,6 +172,7 @@ import com.ohmy.zfsync.ui.motion.layerScale
 import com.ohmy.zfsync.ui.motion.overshootSpec
 import com.ohmy.zfsync.ui.motion.photoTransitionSpec
 import com.ohmy.zfsync.ui.motion.pop
+import com.ohmy.zfsync.ui.theme.type.FilmEdgeTextStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -1264,7 +1263,7 @@ private val BlackFilmLook = FilmLook(
         litDense = Color(0xFF7A3416),
         litClear = Color(0xFFFFB46E),
     ),
-    edgeTextStyle = filmEdgeTextStyle(Color(0xCCE0A84A)),
+    edgeTextStyle = FilmEdgeTextStyle.copy(color = Color(0xCCE0A84A)),
     clearBaseUnderFrames = false,
     // Slight squircles: a rounded rectangle (about 15% of the frame) rather than a true
     // superellipse, which as a path clip is only anti-aliased by the GPU from Android 13.
@@ -1287,7 +1286,7 @@ private val AmberFilmLook = FilmLook(
         litDense = Color(0xE06A1A08),
         litClear = Color(0xD0F09A5C),
     ),
-    edgeTextStyle = filmEdgeTextStyle(Color(0xFF4A0003)),
+    edgeTextStyle = FilmEdgeTextStyle.copy(color = Color(0xFF4A0003)),
     clearBaseUnderFrames = true,
 )
 
@@ -1330,12 +1329,6 @@ private fun negativeFilter(dense: Color, clear: Color): ColorFilter {
 
 private val SprocketRim = Color.White.copy(alpha = 0.35f)
 private val SprocketRimWidth = 0.75.dp
-private fun filmEdgeTextStyle(color: Color) = TextStyle(
-    color = color,
-    fontSize = 7.sp,
-    fontFamily = FontFamily.Monospace,
-    letterSpacing = 0.5.sp,
-)
 
 @Stable
 /** Coil memory cache key of a photo's screen-sized image, as the viewer loads it. */

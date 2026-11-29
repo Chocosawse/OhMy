@@ -72,14 +72,13 @@ import com.ohmy.zfsync.core.model.SyncedPhoto
 import com.ohmy.zfsync.ui.home.HomeItem
 import com.ohmy.zfsync.ui.home.SectionTitle
 import com.ohmy.zfsync.ui.home.fileTitle
-import com.ohmy.zfsync.ui.theme.HomeTypography
-import com.ohmy.zfsync.ui.theme.LocalHomeColors
-import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
 import com.ohmy.zfsync.ui.motion.animationsEnabled
 import com.ohmy.zfsync.ui.motion.fadeSpec
-import com.ohmy.zfsync.ui.theme.onSurfaceTertiary
 import com.ohmy.zfsync.ui.motion.overshootSpec
 import com.ohmy.zfsync.ui.motion.pressExpand
+import com.ohmy.zfsync.ui.theme.LocalHomeColors
+import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
+import com.ohmy.zfsync.ui.theme.onSurfaceTertiary
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.filterNotNull
@@ -236,7 +235,8 @@ internal fun RevealOnRequest(
 internal fun HomeSectionHeader(title: String, first: Boolean, modifier: Modifier = Modifier, spacing: Dp = 0.dp) {
     Text(
         text = title,
-        style = HomeTypography.section,
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Medium,
         color = LocalHomeColors.current.ink,
         modifier = modifier
             .fillMaxWidth()

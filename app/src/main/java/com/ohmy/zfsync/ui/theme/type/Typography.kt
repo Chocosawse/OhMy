@@ -1,6 +1,10 @@
 package com.ohmy.zfsync.ui.theme.type
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -16,12 +20,19 @@ import com.ohmy.zfsync.R
  * photo names, over a neutral grotesque (Inter) for reading text, labels and controls, and a mono
  * (JetBrains Mono, [MonoFontFamily]) for data readouts.
  *
+ * Every text style in the app comes from here, all on standard sizes:
+ * - [AppTypography]: Material's fifteen roles (MaterialTheme.typography).
+ * - [AppMonoTypography]: the mono roles, at Material's own sizes (MaterialTheme.monoTypography).
+ * - [DateImprintTextStyle] and [FilmEdgeTextStyle]: two decorative faces, sized for their effect.
+ * Emphasis (medium, bold) is a weight at the call site, never a new size.
+ *
  * Both are variable fonts, subset to Latin (licenses in licenses/fonts). Newsreader also has an
  * optical-size axis, which Android doesn't set from the text size, so each serif size range gets
  * its own family pinned to a matching optical size: finer contrast and tighter spacing for big
  * headings, sturdier shapes for smaller titles.
  */
 
+@OptIn(ExperimentalTextApi::class)
 private fun newsreader(opticalSize: Float) = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium).map { weight ->
         Font(
@@ -35,11 +46,12 @@ private fun newsreader(opticalSize: Float) = FontFamily(
     },
 )
 
-internal val NewsreaderDisplay = newsreader(opticalSize = 72f)
-internal val NewsreaderHeadline = newsreader(opticalSize = 36f)
-internal val NewsreaderTitle = newsreader(opticalSize = 20f)
+private val NewsreaderDisplay = newsreader(opticalSize = 72f)
+private val NewsreaderHeadline = newsreader(opticalSize = 36f)
+private val NewsreaderTitle = newsreader(opticalSize = 20f)
 
-internal val Inter = FontFamily(
+@OptIn(ExperimentalTextApi::class)
+private val Inter = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold).flatMap { weight ->
         listOf(
             Font(
@@ -62,6 +74,7 @@ internal val Inter = FontFamily(
  * JetBrains Mono, for data readouts (file names, exposure, timestamps), where fixed-width digits
  * keep values from jittering as they change. Variable, so real bold rather than a synthetic one.
  */
+@OptIn(ExperimentalTextApi::class)
 val MonoFontFamily = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map { weight ->
         Font(
@@ -77,31 +90,7 @@ val MonoFontFamily = FontFamily(
  * seven-segment face for the photo's date imprint, like a film camera's LED date back. Digits,
  * spaces and the colon only; no apostrophe.
  */
-val DateImprintFontFamily = FontFamily(Font(R.font.dseg7_classic_bold, FontWeight.Bold))
-
-val SmallMono = TextStyle(fontFamily = MonoFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
-val fontHeader = 20.sp
-val fontLarge = 18.sp
-
-val displayLargeSize = 57.sp
-val displayMediumSize = 45.sp
-val displaySmallSize = 38.sp
-val headlineLargeSize = 34.sp
-val headlineMediumSize = 28.sp
-val headlineSmallSize = 24.sp
-
-
-/** The camera and lens line: serif, a size between the file name and a headline. */
-val GearStyle = TextStyle(
-    fontFamily = NewsreaderTitle,
-    fontWeight = FontWeight.Medium,
-    fontSize = fontHeader,
-    lineHeight = 26.sp,
-)
-
-
-/** An exposure reading's value: bold mono, still the card's largest text, its label above it small. */
-val ReadingStyle = TextStyle(fontFamily = MonoFontFamily, fontWeight = FontWeight.Bold, fontSize = fontLarge, lineHeight = 22.sp)
+private val DateImprintFontFamily = FontFamily(Font(R.font.dseg7_classic_bold, FontWeight.Bold))
 
 private fun serif(family: FontFamily, size: Int, lineHeight: Int, letterSpacing: Float) = TextStyle(
     fontFamily = family,
@@ -140,4 +129,58 @@ val AppTypography = Typography(
     labelLarge = sans(size = 14, lineHeight = 20, weight = FontWeight.Medium),
     labelMedium = sans(size = 12, lineHeight = 16, weight = FontWeight.Medium, letterSpacing = 0.2f),
     labelSmall = sans(size = 11, lineHeight = 16, weight = FontWeight.Medium, letterSpacing = 0.3f),
+)
+
+/**
+ * The mono roles, for data readouts (status, timestamps, exposure, file numbers): fixed-width
+ * digits keep values from jittering as they change. Material has no mono roles, so these follow
+ * its naming and reuse its sizes: [monoLarge] is bodyLarge's 16sp, [monoMedium] labelMedium's
+ * 12sp and [monoSmall] labelSmall's 11sp. Tracked a little, like Material's labels, since mono
+ * text here is mostly short and often in capitals.
+ */
+@Immutable
+data class MonoTypography(
+    /** Values to read at a glance: exposure readings, typed-in values. */
+    val monoLarge: TextStyle,
+    /** Status and readout lines: the status row, file names, the caption date, step numbers. */
+    val monoMedium: TextStyle,
+    /** Small labels: the date over the title, reading captions, tile numbers and chips. */
+    val monoSmall: TextStyle,
+)
+
+private fun mono(size: Int, lineHeight: Int, letterSpacing: Float) = TextStyle(
+    fontFamily = MonoFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = letterSpacing.sp,
+)
+
+val AppMonoTypography = MonoTypography(
+    monoLarge = mono(size = 16, lineHeight = 24, letterSpacing = 0f),
+    monoMedium = mono(size = 12, lineHeight = 16, letterSpacing = 0.5f),
+    monoSmall = mono(size = 11, lineHeight = 16, letterSpacing = 1f),
+)
+
+/** The mono roles, beside MaterialTheme.typography. */
+val MaterialTheme.monoTypography: MonoTypography
+    @Composable
+    @ReadOnlyComposable
+    get() = AppMonoTypography
+
+/**
+ * The photo's date imprint: DSEG7's seven-segment digits, like a film camera's LED date back. A
+ * fixed size, not relative to the photo, so it's never large on a big screen.
+ */
+val DateImprintTextStyle = TextStyle(
+    fontFamily = DateImprintFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 14.sp,
+)
+
+/** The film strip's edge numbers, printed between the sprocket holes: tiny, as on real film. */
+val FilmEdgeTextStyle = TextStyle(
+    fontFamily = MonoFontFamily,
+    fontSize = 7.sp,
+    letterSpacing = 0.5.sp,
 )

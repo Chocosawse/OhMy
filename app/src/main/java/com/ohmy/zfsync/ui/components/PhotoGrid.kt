@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,13 +60,13 @@ import com.ohmy.zfsync.ui.home.SectionTitle
 import com.ohmy.zfsync.ui.home.fileNumber
 import com.ohmy.zfsync.ui.home.fileTitle
 import com.ohmy.zfsync.ui.home.gridCells
-import com.ohmy.zfsync.ui.theme.HomeTypography
-import com.ohmy.zfsync.ui.theme.LocalHomeColors
-import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
 import com.ohmy.zfsync.ui.motion.animationsEnabled
 import com.ohmy.zfsync.ui.motion.fadeSpec
 import com.ohmy.zfsync.ui.motion.overshootSpec
 import com.ohmy.zfsync.ui.motion.pressExpand
+import com.ohmy.zfsync.ui.theme.LocalHomeColors
+import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
+import com.ohmy.zfsync.ui.theme.type.monoTypography
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -324,7 +325,7 @@ private fun PendingCell(pending: PendingPhoto, modifier: Modifier = Modifier) {
     ) {
         Text(
             fileNumber(pending.filename),
-            style = HomeTypography.tileNumber,
+            style = MaterialTheme.monoTypography.monoSmall,
             color = colors.tileText,
             modifier = Modifier.align(Alignment.Center),
         )
@@ -334,7 +335,7 @@ private fun PendingCell(pending: PendingPhoto, modifier: Modifier = Modifier) {
             } else {
                 stringResource(R.string.pending_queued_chip)
             },
-            style = HomeTypography.tileChip,
+            style = MaterialTheme.monoTypography.monoSmall,
             color = colors.ink,
             modifier = Modifier
                 .align(Alignment.BottomStart)

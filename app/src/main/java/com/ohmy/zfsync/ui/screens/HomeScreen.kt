@@ -105,7 +105,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -115,7 +114,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ohmy.zfsync.R
 import com.ohmy.zfsync.core.model.ConnectionState
 import com.ohmy.zfsync.core.model.SavedCameraCredentials
@@ -123,21 +121,21 @@ import com.ohmy.zfsync.core.model.SyncUiState
 import com.ohmy.zfsync.core.model.photosNewestFirst
 import com.ohmy.zfsync.ui.components.ActionFabMenu
 import com.ohmy.zfsync.ui.components.ActionPill
-import com.ohmy.zfsync.ui.components.icons.ChevronDownIcon
-import com.ohmy.zfsync.ui.components.icons.EyeIcon
-import com.ohmy.zfsync.ui.components.icons.EyeOffIcon
 import com.ohmy.zfsync.ui.components.FabAction
 import com.ohmy.zfsync.ui.components.FabSize
 import com.ohmy.zfsync.ui.components.FastScrubber
-import com.ohmy.zfsync.ui.components.icons.GridLayoutIcon
 import com.ohmy.zfsync.ui.components.HomePhotoGrid
 import com.ohmy.zfsync.ui.components.HomePhotoList
-import com.ohmy.zfsync.ui.components.icons.ListLayoutIcon
 import com.ohmy.zfsync.ui.components.PhotoTransitionState
 import com.ohmy.zfsync.ui.components.ScrubSection
+import com.ohmy.zfsync.ui.components.asScrubTarget
+import com.ohmy.zfsync.ui.components.icons.ChevronDownIcon
+import com.ohmy.zfsync.ui.components.icons.EyeIcon
+import com.ohmy.zfsync.ui.components.icons.EyeOffIcon
+import com.ohmy.zfsync.ui.components.icons.GridLayoutIcon
+import com.ohmy.zfsync.ui.components.icons.ListLayoutIcon
 import com.ohmy.zfsync.ui.components.icons.SelectIcon
 import com.ohmy.zfsync.ui.components.icons.SettingsGearIcon
-import com.ohmy.zfsync.ui.components.asScrubTarget
 import com.ohmy.zfsync.ui.components.openRaws
 import com.ohmy.zfsync.ui.components.rememberHomeSelection
 import com.ohmy.zfsync.ui.components.rememberPhotoDragOut
@@ -155,12 +153,12 @@ import com.ohmy.zfsync.ui.home.lastSyncText
 import com.ohmy.zfsync.ui.home.needsSetup
 import com.ohmy.zfsync.ui.home.rememberToday
 import com.ohmy.zfsync.ui.home.syncProgress
-import com.ohmy.zfsync.ui.theme.HomeTypography
-import com.ohmy.zfsync.ui.theme.LocalHomeColors
 import com.ohmy.zfsync.ui.motion.MOTION_DURATION_MILLIS
 import com.ohmy.zfsync.ui.motion.OvershootEasing
-import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
 import com.ohmy.zfsync.ui.motion.animationsEnabled
+import com.ohmy.zfsync.ui.theme.LocalHomeColors
+import com.ohmy.zfsync.ui.theme.ScreenHorizontalPadding
+import com.ohmy.zfsync.ui.theme.type.monoTypography
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
@@ -651,11 +649,12 @@ private fun HomeHeader(
     Column(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(kickerText(today), style = HomeTypography.kicker, color = colors.muted)
+                Text(kickerText(today), style = MaterialTheme.monoTypography.monoSmall, color = colors.muted)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.home_title),
-                    style = HomeTypography.title,
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Medium,
                     color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -754,9 +753,9 @@ private fun StatusRow(status: HomeStatus, lastSyncMillis: Long?, today: LocalDat
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatusIndicator(filled = status is HomeStatus.Connected, pulsing = status is HomeStatus.Connecting)
-            Text(label, style = HomeTypography.status, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 1)
+            Text(label, style = MaterialTheme.monoTypography.monoMedium, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 1)
             if (ssid != null) {
-                Text(ssid, style = HomeTypography.status, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(ssid, style = MaterialTheme.monoTypography.monoMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(
@@ -765,7 +764,7 @@ private fun StatusRow(status: HomeStatus, lastSyncMillis: Long?, today: LocalDat
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (summary != null) {
-                Text(summary, style = HomeTypography.status, color = if (summaryLive) colors.ink else colors.muted, maxLines = 1)
+                Text(summary, style = MaterialTheme.monoTypography.monoMedium, color = if (summaryLive) colors.ink else colors.muted, maxLines = 1)
             }
             Icon(
                 ChevronDownIcon,
@@ -882,7 +881,7 @@ private fun ConnectionCard(
                     ssid.isBlank() -> stringResource(R.string.connect_button)
                     else -> stringResource(R.string.connect_button_to, ssid.trim())
                 }
-                Text(label, style = HomeTypography.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (connectionState is ConnectionState.Error) {
                 Text(connectionState.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -898,12 +897,13 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             if (ssid != null) stringResource(R.string.card_connected_title, ssid) else stringResource(R.string.card_connected_title_plain),
-            style = HomeTypography.cardTitle,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Medium,
             color = colors.ink,
         )
         Text(
             if (cameraIp != null) stringResource(R.string.card_connected_text_ip, cameraIp) else stringResource(R.string.card_connected_text),
-            style = HomeTypography.body,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.ink,
         )
         if (syncError != null) {
@@ -919,7 +919,7 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
             .clickable(role = Role.Button, onClick = onDisconnect),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.sync_disconnect_button), style = HomeTypography.button, color = colors.ink)
+        Text(stringResource(R.string.sync_disconnect_button), style = MaterialTheme.typography.labelLarge, color = colors.ink)
     }
 }
 
@@ -928,7 +928,7 @@ private fun ConnectedBlock(ssid: String?, cameraIp: String?, syncError: String?,
 private fun SetupSteps() {
     val colors = LocalHomeColors.current
     Column {
-        Text(stringResource(R.string.card_setup_title), style = HomeTypography.cardTitle, color = colors.ink)
+        Text(stringResource(R.string.card_setup_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium, color = colors.ink)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val menu = stringResource(R.string.card_step_1_menu)
@@ -953,20 +953,14 @@ private fun SetupSteps() {
     }
 }
 
-private val StepNumberStyle = TextStyle(
-    fontFamily = HomeTypography.status.fontFamily,
-    fontSize = 12.sp,
-    lineHeight = 16.sp,
-)
-
 @Composable
 private fun Step(number: String, text: AnnotatedString) {
     val colors = LocalHomeColors.current
     Row {
         // Nudged down to sit on the text's first line.
-        Text(number, style = StepNumberStyle, color = colors.muted, modifier = Modifier.padding(top = 2.dp))
+        Text(number, style = MaterialTheme.monoTypography.monoMedium, color = colors.muted, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.size(14.dp))
-        Text(text, style = HomeTypography.body, color = colors.ink)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
     }
 }
 
@@ -1046,14 +1040,14 @@ private fun UnderlinedField(
     val focused by interactionSource.collectIsFocusedAsState()
     val ink = if (enabled) colors.ink else colors.ink.copy(alpha = 0.38f)
     Column(modifier = modifier) {
-        Text(label, style = HomeTypography.fieldLabel, color = colors.muted)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.muted)
         Spacer(Modifier.height(4.dp))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
             singleLine = true,
-            textStyle = HomeTypography.fieldValue.copy(color = ink),
+            textStyle = MaterialTheme.monoTypography.monoLarge.copy(color = ink),
             cursorBrush = SolidColor(colors.ink),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
@@ -1127,6 +1121,6 @@ private fun LibraryTab(text: String, active: Boolean, onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = HomeTypography.tab, color = if (active) colors.ink else colors.muted)
+        Text(text, style = MaterialTheme.typography.titleLarge, color = if (active) colors.ink else colors.muted)
     }
 }
