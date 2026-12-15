@@ -30,8 +30,13 @@ sealed interface ThemeChoice {
         /** The app's own palettes, offered after the library's. */
         private val appPalettes: List<ColorPalette> = listOf(NewspaperPalette, HoneyGoldPalette)
 
-        /** Every palette on offer: the library's built-ins (new ones appear automatically), then the app's. */
-        private val palettes: List<ColorPalette> get() = ColorPalette.builtIns + appPalettes
+        /**
+         * Every palette on offer: the library's built-ins (new ones appear automatically), then the app's.
+         * An app palette replaces a built-in of the same name (cs-design 0.4.0 added its own "Newspaper"),
+         * so names stay unique and a saved choice keeps the app's version.
+         */
+        private val palettes: List<ColorPalette>
+            get() = ColorPalette.builtIns.filter { builtIn -> appPalettes.none { it.name == builtIn.name } } + appPalettes
 
         /** Everything the theme picker offers, in order. */
         val allThemeChoices: List<ThemeChoice> get() = listOf(System) + palettes.map(::Palette)
