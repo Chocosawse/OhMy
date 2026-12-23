@@ -7,3 +7,7 @@ build/
 /captures
 .externalNativeBuild
 .cxx
+.kotlin/
+/.worktrees/
+# Local PTP/IP capture logs: may hold camera network details.
+ptpip-log.txt
