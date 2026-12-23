@@ -1,0 +1,61 @@
+# Kotlin in main source sets still allowed to use Android or JVM APIs (KMP migration rail R5).
+# Checked by tools/kmp/check_platform_imports.py; see docs/kmp/PLAN.md.
+#
+# This list only shrinks. Remove a file's line in the PR that makes it platform-free (the check
+# fails until you do); adding a line needs a person and the `rails-change` label.
+#
+# Each line: <path>  # <fate>: <task(s)>
+#   migrates  becomes common code; its line goes when it does
+#   splits    common part moves out; the Android part stays (the line then names the rest)
+#   stays     Android shell for good: activities, service, MediaStore, intents, Android-only chrome
+#
+# Task IDs refer to docs/kmp/tasks.json.
+
+# Android shell
+app/src/main/java/com/ohmy/zfsync/MainActivity.kt  # stays: Android entry point
+app/src/main/java/com/ohmy/zfsync/OhMyApplication.kt  # stays: Android dependency graph (C6 rewires it)
+app/src/main/java/com/ohmy/zfsync/PhotoViewerActivity.kt  # stays: "Open with" viewer
+app/src/main/java/com/ohmy/zfsync/service/CameraSyncService.kt  # stays: foreground service
+app/src/main/java/com/ohmy/zfsync/network/CameraWifiManager.kt  # stays: Android CameraNetwork (C5c)
+app/src/main/java/com/ohmy/zfsync/storage/PhotoSaver.kt  # stays: Android PhotoStore + ExifReader (C5b)
+app/src/main/java/com/ohmy/zfsync/storage/DeviceAlbums.kt  # stays: MediaStore albums
+app/src/main/java/com/ohmy/zfsync/ui/NikonSyncApp.kt  # stays: Android navigation host
+app/src/main/java/com/ohmy/zfsync/ui/components/ActionFabMenu.kt  # stays: Android chrome (iOS: SwiftUI glass)
+app/src/main/java/com/ohmy/zfsync/ui/components/PhotoActions.kt  # stays: intents, Android chrome
+app/src/main/java/com/ohmy/zfsync/ui/components/PhotoDragOut.kt  # stays: Android drag and drop
+app/src/main/java/com/ohmy/zfsync/ui/screens/AlbumsScreen.kt  # stays: Android chrome (iOS: SwiftUI)
+app/src/main/java/com/ohmy/zfsync/ui/screens/SettingsScreen.kt  # stays: Android chrome (iOS: SwiftUI)
+
+# Models
+core/model/src/main/java/com/ohmy/zfsync/core/model/Album.kt  # migrates: C2a
+core/model/src/main/java/com/ohmy/zfsync/core/model/ExposureInfo.kt  # migrates: C2b
+core/model/src/main/java/com/ohmy/zfsync/core/model/RawPairing.kt  # migrates: C2a
+core/model/src/main/java/com/ohmy/zfsync/core/model/SyncUiState.kt  # migrates: C2a, C2b
+core/testing/src/main/java/com/ohmy/zfsync/core/testing/FakeData.kt  # migrates: C2a, C2b
+
+# Protocol and sync
+app/src/main/java/com/ohmy/zfsync/ptpip/ByteIo.kt  # migrates: C4b
+app/src/main/java/com/ohmy/zfsync/ptpip/PtpIpClient.kt  # splits: C4a, C4d (socket transport stays)
+app/src/main/java/com/ohmy/zfsync/ptpip/PtpIpPacket.kt  # migrates: C4a, C4d
+app/src/main/java/com/ohmy/zfsync/ptpip/PtpObjectInfo.kt  # migrates: C4c
+app/src/main/java/com/ohmy/zfsync/storage/CameraCredentialsStore.kt  # splits: C5a (SharedPreferences part stays)
+app/src/main/java/com/ohmy/zfsync/storage/GalleryPreferencesStore.kt  # splits: C5a
+app/src/main/java/com/ohmy/zfsync/storage/SyncPreferencesStore.kt  # splits: C5a
+app/src/main/java/com/ohmy/zfsync/storage/ThemeStore.kt  # splits: C5a
+app/src/main/java/com/ohmy/zfsync/sync/CameraSyncRepository.kt  # migrates: C5d
+app/src/main/java/com/ohmy/zfsync/ui/CameraViewModel.kt  # migrates: C6
+
+# UI
+app/src/main/java/com/ohmy/zfsync/ui/components/ExposureFormatting.kt  # migrates: U6
+app/src/main/java/com/ohmy/zfsync/ui/components/MutableHomeSelectionStream.kt  # migrates: C2a
+app/src/main/java/com/ohmy/zfsync/ui/components/PhotoGrid.kt  # migrates: U2, U7, U8
+app/src/main/java/com/ohmy/zfsync/ui/components/PhotoList.kt  # migrates: U2, U6, U7, U8
+app/src/main/java/com/ohmy/zfsync/ui/components/PhotoTransition.kt  # migrates: C2a
+app/src/main/java/com/ohmy/zfsync/ui/home/HomeItems.kt  # migrates: U6
+app/src/main/java/com/ohmy/zfsync/ui/home/HomeSections.kt  # migrates: U6
+app/src/main/java/com/ohmy/zfsync/ui/home/HomeStatus.kt  # migrates: U6
+app/src/main/java/com/ohmy/zfsync/ui/motion/Motion.kt  # migrates: U5
+app/src/main/java/com/ohmy/zfsync/ui/theme/Theme.kt  # splits: U4 (system colour scheme stays)
+app/src/main/java/com/ohmy/zfsync/ui/theme/type/Typography.kt  # migrates: U3
+app/src/main/java/com/ohmy/zfsync/ui/screens/HomeScreen.kt  # splits: U10 (HomeContent moves; Android chrome stays)
+app/src/main/java/com/ohmy/zfsync/ui/screens/PhotoViewerScreen.kt  # splits: U11a-d (ViewerContent moves; Android chrome stays)
