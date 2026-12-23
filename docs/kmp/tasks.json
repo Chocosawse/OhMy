@@ -1,0 +1,1411 @@
+{
+  "$comment": "KMP migration task graph. Read docs/kmp/PLAN.md first. Status lives on GitHub, not here: a task is done when a PR titled '[ID] ...' is merged (gates and human actions: when the issue titled '[ID] ...' is closed). tools/kmp/tasks.py validates this file and lists ready tasks. Edited by people only.",
+  "milestones": {
+    "M0": "Rails: CI, screenshots, contract, import check, agent rules (people merge)",
+    "M1": "Common core: models, protocol, sync, ViewModel in KMP modules; Android behaves the same",
+    "M2": "Common content UI in :shared; Android pixel-identical",
+    "M3": "iOS MVP: SwiftUI app, glass chrome around the shared photo surface, fake data",
+    "M4": "Beta: iOS connects to the Zf and syncs",
+    "M5": "Final: feature parity"
+  },
+  "kinds": {
+    "rails": "changes the checks or rules themselves: a person merges",
+    "logic": "one behaviour-preserving change; auto-merges when checks and review pass",
+    "mechanical": "moves or renames only, no logic; auto-merges",
+    "behavior-change": "intended behaviour change, labelled behavior-change: a person merges",
+    "spike": "throwaway exploration, never merged; the finding goes in PLAN.md",
+    "human-action": "a person does it outside a PR; done when its issue closes",
+    "gate": "a person checks the app on real hardware; done when its issue closes"
+  },
+  "tasks": [
+    {
+      "id": "R1",
+      "title": "Build hygiene: commit gradle.properties and the daemon JVM criteria, ignore local files",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [],
+      "touches": [
+        ".gitignore",
+        "gradle.properties",
+        "gradle/gradle-daemon-jvm.properties"
+      ],
+      "brief": "gradle.properties (android.useAndroidX etc.) and gradle/gradle-daemon-jvm.properties were untracked, so a fresh clone or CI couldn't build. Ignore .kotlin/, /.worktrees/ and ptpip-log.txt."
+    },
+    {
+      "id": "R3",
+      "title": "Screenshot tests: every @Preview compared with a CI-recorded baseline",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [
+        "R1"
+      ],
+      "touches": [
+        "gradle/libs.versions.toml",
+        "build.gradle.kts",
+        "app/build.gradle.kts",
+        "app/src/test/java/com/ohmy/zfsync/screenshots/**"
+      ],
+      "brief": "Roborazzi + ComposablePreviewScanner, one Robolectric test (PreviewScreenshotTest). Endless animations held at their first frame. Baselines come from the record-screenshots workflow (R2), never a laptop."
+    },
+    {
+      "id": "R4",
+      "title": "Android contract: merged release manifest, preference files/keys/types, string values",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [
+        "R3"
+      ],
+      "touches": [
+        "app/build.gradle.kts",
+        "app/contract/**",
+        "app/src/test/java/com/ohmy/zfsync/contract/**"
+      ],
+      "brief": "verifyReleaseAndroidContract + AndroidContractTest, pinned to app/contract. -PupdateContract regenerates; only a person reviews and commits that."
+    },
+    {
+      "id": "R5",
+      "title": "Platform-import check with a shrink-only allowlist",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [],
+      "touches": [
+        "tools/kmp/check_platform_imports.py",
+        "tools/kmp/platform-allowlist.txt"
+      ],
+      "brief": "41 files allowlisted, each marked migrates/splits/stays with its task. Adding a line needs the rails-change label."
+    },
+    {
+      "id": "R6",
+      "title": "Agent rails: CLAUDE.md, plan, task graph, agent definitions, PR template, CODEOWNERS",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [],
+      "touches": [
+        "CLAUDE.md",
+        "docs/kmp/**",
+        "tools/kmp/tasks.py",
+        ".claude/**",
+        ".github/CODEOWNERS",
+        ".github/pull_request_template.md"
+      ],
+      "brief": "The rules agents work by and the graph they pick tasks from."
+    },
+    {
+      "id": "R2",
+      "title": "CI: required checks for every PR, and the screenshot recording workflow",
+      "milestone": "M0",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [
+        "R1",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "touches": [
+        ".github/workflows/**"
+      ],
+      "brief": "Jobs android (tests, screenshots, contract, lint, assemble), platform-imports, tasks. Lands last of the rails: label its PR record-screenshots to record the first baselines, review them, push an empty commit so the Android check reruns, merge."
+    },
+    {
+      "id": "R7",
+      "title": "Person: branch protection, auto-merge, labels, agent identity",
+      "milestone": "M0",
+      "kind": "human-action",
+      "gate": "human",
+      "depends_on": [
+        "R2"
+      ],
+      "touches": [],
+      "brief": "On master: require checks android, platform-imports, tasks, ai-review; require branches up to date; linear history; require code owner review; allow auto-merge. Create labels needs-human, behavior-change, rails-change, record-screenshots, mechanical, kmp. Grant this repo read access to the cs-design package (or add CS_DESIGN_READ_TOKEN). Recommended: agents act as a separate GitHub identity (machine user or app) so you can approve their PRs where code-owner review is required."
+    },
+    {
+      "id": "G0",
+      "title": "Gate: rails live",
+      "milestone": "M0",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ],
+      "touches": [],
+      "brief": "Baselines reviewed and merged, master green, protection on. Close the [G0] issue to start the loop's auto-merging."
+    },
+    {
+      "id": "R8",
+      "title": "Fake PTP/IP camera and packet tests",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "core/testing/**",
+        "app/src/test/java/com/ohmy/zfsync/ptpip/**"
+      ],
+      "brief": "A scriptable fake camera (in-memory streams first; a TCP server is fine) in core:testing: handshake, OpenSession, GetObjectHandles/Info/Object, ObjectAdded events, probe requests, drops. Golden-byte tests for packet framing and the init request (big-endian friendly name, fixed GUID). No production code changes."
+    },
+    {
+      "id": "C1",
+      "title": "Version catalog: KMP, Android-KMP-library and Compose Multiplatform plugins",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "gradle/libs.versions.toml",
+        "build.gradle.kts",
+        "settings.gradle.kts"
+      ],
+      "brief": "Declare (apply false) org.jetbrains.kotlin.multiplatform, com.android.kotlin.multiplatform.library and org.jetbrains.compose, versions matching cs-design's (Compose Multiplatform 1.12.1). No module uses them yet. Drop the composeBom pin only if the screenshots stay identical."
+    },
+    {
+      "id": "C2a",
+      "title": "PhotoId replaces android.net.Uri in the models",
+      "milestone": "M1",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "C1"
+      ],
+      "touches": [
+        "core/**",
+        "app/src/main/java/com/ohmy/zfsync/**",
+        "app/src/debug/**",
+        "app/src/test/**"
+      ],
+      "brief": "value class PhotoId(val value: String) in core:model; Android converts at its edges (Uri.parse / toString) in storage, sync, viewer and Coil calls. Runs alone (touches nearly everything). Equality and ordering must stay as before: compare with the URI's string form. Screenshots identical; contract unchanged."
+    },
+    {
+      "id": "C2b",
+      "title": "kotlinx-datetime replaces java.time in the models",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2a"
+      ],
+      "touches": [
+        "core/**",
+        "gradle/libs.versions.toml",
+        "app/src/main/java/com/ohmy/zfsync/ui/home/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**",
+        "app/src/main/java/com/ohmy/zfsync/storage/**",
+        "app/src/main/java/com/ohmy/zfsync/ptpip/**",
+        "app/src/test/**"
+      ],
+      "brief": "LocalDateTime/ZoneId/Instant in ExposureInfo, SyncUiState (takenAt, photosNewestFirst) and FakeData. UI formatting may keep java.time on Android for now via conversions (U6 replaces it)."
+    },
+    {
+      "id": "C2c",
+      "title": "core:model becomes a KMP module (android, iosArm64, iosSimulatorArm64)",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2b"
+      ],
+      "touches": [
+        "core/model/**",
+        "settings.gradle.kts",
+        "gradle/libs.versions.toml"
+      ],
+      "brief": "com.android.kotlin.multiplatform.library. Sources to src/commonMain/kotlin (git mv in its own commit), tests to commonTest with kotlin.test, drop Robolectric from it. Package names unchanged. Allowlist lines for core/model go."
+    },
+    {
+      "id": "C3",
+      "title": "core:testing becomes a KMP module",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2c",
+        "R8"
+      ],
+      "touches": [
+        "core/testing/**",
+        "settings.gradle.kts"
+      ],
+      "brief": "FakeData and the fake camera in commonMain; app keeps consuming it for previews and tests."
+    },
+    {
+      "id": "C4a",
+      "title": "Common logger replaces android.util.Log in ptpip",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ptpip/**",
+        "app/src/main/java/com/ohmy/zfsync/sync/**",
+        "app/src/main/java/com/ohmy/zfsync/network/**"
+      ],
+      "brief": "A tiny Logger interface (tag, debug/warn/error) with a Logcat implementation in the app. Same tags and messages."
+    },
+    {
+      "id": "C4b",
+      "title": "ByteIo without java.io",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C4a",
+        "R8"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ptpip/ByteIo.kt",
+        "app/src/test/java/com/ohmy/zfsync/ptpip/**"
+      ],
+      "brief": "Own growable byte buffer instead of ByteArrayOutputStream; identical bytes (R8's golden tests)."
+    },
+    {
+      "id": "C4c",
+      "title": "PtpObjectInfo date parsing on kotlinx-datetime",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2b"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ptpip/PtpObjectInfo.kt",
+        "app/src/test/java/com/ohmy/zfsync/ptpip/**"
+      ],
+      "brief": "Same results for PtpDateTimeTest's cases, plus malformed and blank values."
+    },
+    {
+      "id": "C4d",
+      "title": "Transport interface; PtpIpClient on it, Android socket transport stays in the app",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C4b"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ptpip/**",
+        "app/src/main/java/com/ohmy/zfsync/sync/**",
+        "core/testing/**"
+      ],
+      "brief": "suspend readFully(n)/write(bytes)/close() and a timeout. One write() per packet stays (see writePtpIpPacket's comment). JvmSocketTransport keeps Network.bindSocket, timeouts, no-delay, keep-alive. Fake-camera tests run the client over an in-memory transport."
+    },
+    {
+      "id": "C4e",
+      "title": "Create :core:ptpip and move the protocol into it",
+      "milestone": "M1",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "C4c",
+        "C4d",
+        "C3"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ptpip/**",
+        "core/ptpip/**",
+        "settings.gradle.kts",
+        "app/build.gradle.kts"
+      ],
+      "brief": "git mv only, plus the module's build file. The Android transport stays in the app."
+    },
+    {
+      "id": "C4f",
+      "title": "Stream data packets instead of holding each whole one in memory",
+      "milestone": "M1",
+      "kind": "behavior-change",
+      "gate": "human",
+      "depends_on": [
+        "C4e"
+      ],
+      "touches": [
+        "core/ptpip/**"
+      ],
+      "brief": "readPtpIpPacket allocates a packet's whole payload; GetObject's data packets can be a whole photo. Stream DATA/END_DATA payloads to the sink in chunks. Fake-camera test with a 60 MB object and a bounded buffer."
+    },
+    {
+      "id": "C5a",
+      "title": "KeyValueStore interface; preference stores on it, same files and keys",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/storage/*Store.kt",
+        "app/src/main/java/com/ohmy/zfsync/OhMyApplication.kt",
+        "app/src/test/**"
+      ],
+      "brief": "Stores' StateFlow logic on a KeyValueStore; Android implementation on the same SharedPreferences files. AndroidContractTest must pass unchanged: that is the acceptance."
+    },
+    {
+      "id": "C5b",
+      "title": "PhotoStore and ExifReader interfaces; MediaStore implementation stays",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2a"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/storage/**",
+        "app/src/main/java/com/ohmy/zfsync/sync/**"
+      ],
+      "brief": "createPending/openSink/markComplete/deleteIncomplete/delete/loadAll, readExposure. cameraName and EXIF date parsing move to common code."
+    },
+    {
+      "id": "C5c",
+      "title": "CameraNetwork interface around CameraWifiManager",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/network/**",
+        "app/src/main/java/com/ohmy/zfsync/sync/**"
+      ],
+      "brief": "connect(ssid, password, onLost) returning an opaque handle the transport binds to; cameraAddress(handle); disconnect()."
+    },
+    {
+      "id": "C5d",
+      "title": "CameraSyncRepository depends only on interfaces",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C4e",
+        "C5a",
+        "C5b",
+        "C5c"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/sync/**",
+        "app/src/main/java/com/ohmy/zfsync/OhMyApplication.kt"
+      ],
+      "brief": "@Synchronized becomes a Mutex or atomic guard; System.currentTimeMillis via a Clock; Dispatchers.IO stays (kotlinx.coroutines.IO on native)."
+    },
+    {
+      "id": "C5e",
+      "title": "Create :core:sync and move the repository and tracker",
+      "milestone": "M1",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "C5d"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/sync/**",
+        "core/sync/**",
+        "settings.gradle.kts",
+        "app/build.gradle.kts"
+      ],
+      "brief": "git mv plus the module."
+    },
+    {
+      "id": "C5f",
+      "title": "Sync tests against the fake camera",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C5e"
+      ],
+      "touches": [
+        "core/sync/**",
+        "core/testing/**"
+      ],
+      "brief": "connect, ObjectAdded download, RAW+JPEG pairing, downloadRaws on/off, connection loss mid-download, delete. Behaviour as it is today, bugs included (pin them in tests marked with the fixing task's ID)."
+    },
+    {
+      "id": "C5g",
+      "title": "Download ledger: shots taken during a dropout arrive after reconnect",
+      "milestone": "M1",
+      "kind": "behavior-change",
+      "gate": "human",
+      "depends_on": [
+        "C5f"
+      ],
+      "touches": [
+        "core/sync/**",
+        "core/model/**",
+        "app/src/main/java/com/ohmy/zfsync/storage/**"
+      ],
+      "brief": "connect() marks everything on the card known, so a reconnect skips shots taken while disconnected (contradicting handleConnectionLost's comment). Persist downloaded shots per camera (name+size+capture date, not handles) and fetch the rest on connect. First connection to a camera keeps today's 'only new shots' behaviour."
+    },
+    {
+      "id": "C5h",
+      "title": "No shot lost between listing the card and starting the event loop",
+      "milestone": "M1",
+      "kind": "behavior-change",
+      "gate": "human",
+      "depends_on": [
+        "C5f"
+      ],
+      "touches": [
+        "core/sync/**"
+      ],
+      "brief": "Start the event loop before listing handles, or re-list after it starts, deduplicating."
+    },
+    {
+      "id": "C6",
+      "title": "Common CameraViewModel; Android factory; PlatformActions for delete requests",
+      "milestone": "M1",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C5e",
+        "C2a"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/CameraViewModel.kt",
+        "app/src/main/java/com/ohmy/zfsync/OhMyApplication.kt",
+        "app/src/main/java/com/ohmy/zfsync/MainActivity.kt",
+        "app/src/main/java/com/ohmy/zfsync/PhotoViewerActivity.kt",
+        "app/src/main/java/com/ohmy/zfsync/ui/NikonSyncApp.kt",
+        "app/src/main/java/com/ohmy/zfsync/storage/DeviceAlbums.kt",
+        "gradle/libs.versions.toml"
+      ],
+      "brief": "androidx.lifecycle ViewModel (multiplatform) with dependencies passed in; IntentSender and service start/stop behind PlatformActions/BackgroundSession. NikonSyncApp keeps its behaviour."
+    },
+    {
+      "id": "G1",
+      "title": "Gate: Android on a real Zf after the core moved",
+      "milestone": "M1",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "C4f",
+        "C5g",
+        "C5h",
+        "C6"
+      ],
+      "touches": [],
+      "brief": "On a phone with the Zf: connect, auto-sync JPEG and RAW+JPEG, burst, Wi-Fi drop mid-download and reconnect (shots from the gap arrive), delete, background with screen off. Close the [G1] issue when it passes."
+    },
+    {
+      "id": "U1",
+      "title": "Empty :shared Compose Multiplatform module, consumed by the app",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C1",
+        "C2c"
+      ],
+      "touches": [
+        "shared/**",
+        "settings.gradle.kts",
+        "app/build.gradle.kts",
+        "gradle/libs.versions.toml"
+      ],
+      "brief": "android + iosArm64 + iosSimulatorArm64 targets, cs-design as api, framework baseName Shared. Nothing moves yet."
+    },
+    {
+      "id": "U2",
+      "title": "Strings the shared UI needs become Compose resources",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U1"
+      ],
+      "touches": [
+        "shared/src/commonMain/composeResources/**",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/java/com/ohmy/zfsync/ui/**"
+      ],
+      "brief": "Notification, chooser and toast strings stay Android resources. Check %1$d%% and the · characters render the same. AndroidContractTest's strings.txt covers the Android side; add a common test that formats each moved string."
+    },
+    {
+      "id": "U3",
+      "title": "Fonts become Compose resources; typography built inside the theme",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U1"
+      ],
+      "touches": [
+        "shared/src/commonMain/composeResources/font/**",
+        "app/src/main/res/font/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/theme/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/**/*.kt"
+      ],
+      "brief": "Compose resource Font() is @Composable, so AppTypography, MonoFontFamily, DateImprintFontFamily etc. become values provided by OhMyTheme (a CompositionLocal) instead of top-level vals. Variable axes (opsz, wght) as today. Screenshots must be identical, which is the hard part."
+    },
+    {
+      "id": "U4",
+      "title": "Theme split: common palettes, home colours, type; platform system colour scheme",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U3"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/theme/**"
+      ],
+      "brief": "expect/actual systemColorScheme: Material You on Android 12+, Material baseline before; a fixed scheme on iOS."
+    },
+    {
+      "id": "U5",
+      "title": "animationsEnabled becomes platform-specific",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U1"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/motion/**"
+      ],
+      "brief": "Android: the animator duration scale setting, as today. iOS: UIAccessibility Reduce Motion."
+    },
+    {
+      "id": "U6",
+      "title": "Date and number formatting behind a common interface",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2b",
+        "U1"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/components/ExposureFormatting.kt",
+        "app/src/main/java/com/ohmy/zfsync/ui/home/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/PhotoList.kt",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/PhotoGrid.kt",
+        "app/src/test/**"
+      ],
+      "brief": "Android implementation produces exactly today's text (java.time localized styles, DateFormat in PhotoList); a test pins outputs for en-US, en-GB, de-DE, ja-JP. iOS uses NSDateFormatter. formatDateImprint and shutter/aperture formatting become plain common code (no String.format)."
+    },
+    {
+      "id": "U7",
+      "title": "Coil 2 to Coil 3 on Android, in place",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G0"
+      ],
+      "touches": [
+        "gradle/libs.versions.toml",
+        "app/build.gradle.kts",
+        "app/src/main/java/com/ohmy/zfsync/ui/**"
+      ],
+      "brief": "Explicit memory-cache keys everywhere the viewer's Flight reads the cache. Full-size zoom request raises maxBitmapSize (default 4096 < Zf's 6048 px). Screenshots identical; on-device viewer check noted in the PR for G2."
+    },
+    {
+      "id": "U8",
+      "title": "PhotoId to Coil image data mapping",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C2a",
+        "U7"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/**"
+      ],
+      "brief": "A Coil Mapper: content URI on Android, file URL on iOS. Removes the remaining Uri uses in UI code."
+    },
+    {
+      "id": "U9",
+      "title": "Multiplatform back handling and window size",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U1"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/**"
+      ],
+      "brief": "androidx.activity BackHandler to the multiplatform back handler; LocalConfiguration.screenWidthDp to LocalWindowInfo. Android-only chrome (ActionFabMenu, Settings, Albums) may keep the Android one."
+    },
+    {
+      "id": "U10",
+      "title": "Split HomeScreen: HomeContent (shared) vs Android chrome",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U2",
+        "U3",
+        "U4",
+        "U5",
+        "U6",
+        "U8",
+        "U9"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/HomeScreen.kt",
+        "app/src/main/java/com/ohmy/zfsync/ui/home/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**"
+      ],
+      "brief": "HomeContent: sections, grid/list, scrubber, pending tiles, drag-select, with content padding and callbacks in, no chrome. Chrome: header, status row, connection card, FAB, selection pill. Same composition order and modifiers: screenshots identical."
+    },
+    {
+      "id": "U11a",
+      "title": "Split PhotoViewerScreen (a): move the pager, zoom and page composables to their own files",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U10"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**"
+      ],
+      "brief": "One lane: these run in order. Moves within the app module only; no behaviour change; screenshots identical."
+    },
+    {
+      "id": "U11b",
+      "title": "Split PhotoViewerScreen (b): move the info overlay, date imprint and edge scrims to their own files",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U11a"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**"
+      ],
+      "brief": "One lane: these run in order. Moves within the app module only; no behaviour change; screenshots identical."
+    },
+    {
+      "id": "U11c",
+      "title": "Split PhotoViewerScreen (c): move the carousel styles to their own files",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U11b"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**"
+      ],
+      "brief": "One lane: these run in order. Moves within the app module only; no behaviour change; screenshots identical."
+    },
+    {
+      "id": "U11d",
+      "title": "Split PhotoViewerScreen (d): define ViewerContent (shared) vs Android viewer chrome (FAB, pill, dialogs, window insets controller)",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U11c"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/**",
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**"
+      ],
+      "brief": "Viewer content takes its chrome as slots/callbacks. Screenshots identical."
+    },
+    {
+      "id": "U12",
+      "title": "PhotoSurface: home content and viewer in one host",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U11d"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/**"
+      ],
+      "brief": "Keeps the list-to-viewer photo transition working inside one composition; NikonSyncApp hosts it with Android chrome around."
+    },
+    {
+      "id": "U13a",
+      "title": "Move theme to :shared",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U12"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/theme/**",
+        "shared/**"
+      ],
+      "brief": "git mv of the files that are now platform-free into shared/src/commonMain/kotlin, same packages; the Android-only files of the package stay. Allowlist lines go. Screenshots identical."
+    },
+    {
+      "id": "U13b",
+      "title": "Move motion to :shared",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U13a"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/motion/**",
+        "shared/**"
+      ],
+      "brief": "git mv of the files that are now platform-free into shared/src/commonMain/kotlin, same packages; the Android-only files of the package stay. Allowlist lines go. Screenshots identical."
+    },
+    {
+      "id": "U13c",
+      "title": "Move home to :shared",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U13b"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/home/**",
+        "shared/**"
+      ],
+      "brief": "git mv of the files that are now platform-free into shared/src/commonMain/kotlin, same packages; the Android-only files of the package stay. Allowlist lines go. Screenshots identical."
+    },
+    {
+      "id": "U13d",
+      "title": "Move components to :shared",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U13c"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/components/**",
+        "shared/**"
+      ],
+      "brief": "git mv of the files that are now platform-free into shared/src/commonMain/kotlin, same packages; the Android-only files of the package stay. Allowlist lines go. Screenshots identical."
+    },
+    {
+      "id": "U13e",
+      "title": "Move viewer and PhotoSurface to :shared",
+      "milestone": "M2",
+      "kind": "mechanical",
+      "gate": "auto",
+      "depends_on": [
+        "U13d"
+      ],
+      "touches": [
+        "app/src/main/java/com/ohmy/zfsync/ui/screens/**",
+        "shared/**"
+      ],
+      "brief": "git mv of the files that are now platform-free into shared/src/commonMain/kotlin, same packages; the Android-only files of the package stay. Allowlist lines go. Screenshots identical."
+    },
+    {
+      "id": "U14",
+      "title": "The app keeps only Android code",
+      "milestone": "M2",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U13e"
+      ],
+      "touches": [
+        "app/**",
+        "shared/**",
+        "tools/kmp/platform-allowlist.txt"
+      ],
+      "brief": "Remaining allowlist entries are all 'stays'. Previews still in app/src/debug and still covering every screen."
+    },
+    {
+      "id": "G2",
+      "title": "Gate: Android feels the same",
+      "milestone": "M2",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "U14"
+      ],
+      "touches": [],
+      "brief": "On a device: pager swipes, pinch and double-tap zoom, list-to-viewer transition, drag-select, scrubber, FAB, haptics, back gestures. Screenshots can't see motion."
+    },
+    {
+      "id": "I1",
+      "title": "iosApp: SwiftUI app (iOS 26) embedding the Shared framework; iOS CI",
+      "milestone": "M3",
+      "kind": "rails",
+      "gate": "human",
+      "depends_on": [
+        "U1"
+      ],
+      "touches": [
+        "iosApp/**",
+        ".github/workflows/ios.yml",
+        "shared/build.gradle.kts"
+      ],
+      "brief": "Xcode project with an embedAndSignAppleFrameworkForXcode build phase; bundle ID com.ohmy.zfsync; deployment target 26.0. ios.yml on macOS: shared iOS tests, framework link, simulator build. Runs on PRs touching shared/, core/ or iosApp/. Becomes a required check (person)."
+    },
+    {
+      "id": "I2",
+      "title": "Spike: Liquid Glass chrome over a scrolling Compose view",
+      "milestone": "M3",
+      "kind": "spike",
+      "gate": "human",
+      "depends_on": [
+        "I1"
+      ],
+      "touches": [
+        "spikes/glass-over-compose/**"
+      ],
+      "brief": "Throwaway: a SwiftUI toolbar and floating button with .glassEffect over a ComposeUIViewController with a scrolling photo grid. Report on: glass picks up the Compose content beneath (Metal layer), the scroll-edge effect, touch passthrough, safe areas, rotation, Reduce Transparency. Screen recordings in the PR. Not merged; the verdict goes in docs/kmp/PLAN.md."
+    },
+    {
+      "id": "G3",
+      "title": "Gate: glass-over-Compose go/no-go",
+      "milestone": "M3",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "I2"
+      ],
+      "touches": [],
+      "brief": "On an iPhone. No-go means rethinking the hybrid split before I6."
+    },
+    {
+      "id": "I3",
+      "title": "Kotlin to Swift state bridging and dependency container",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C6",
+        "I1"
+      ],
+      "touches": [
+        "shared/**",
+        "iosApp/**"
+      ],
+      "brief": "Hand-written Flow observer (SKIE only if it supports the project's Kotlin); an AppGraph Swift can build the ViewModel from."
+    },
+    {
+      "id": "I4",
+      "title": "OhMy fonts for SwiftUI; palette colours exposed to Swift",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U4",
+        "I3"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Fonts registered from the same files; a ThemeBridge giving the current palette's colours so glass tints follow the theme."
+    },
+    {
+      "id": "I5",
+      "title": "Fake-data launch mode",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C3",
+        "I3"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "A launch argument swaps in FakeData, for UI work, tests and screenshots."
+    },
+    {
+      "id": "I6",
+      "title": "PhotoSurface hosted in SwiftUI with chrome overlaid",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U12",
+        "I5",
+        "G3"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "ComposeUIViewController wrapped in a UIViewControllerRepresentable; content padding from safe areas and bar heights; transparent Compose background where glass sits over it."
+    },
+    {
+      "id": "I7a",
+      "title": "Glass chrome: header: title in Newsreader, glass settings button",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I6"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Native glass, tinted from the palette; native springs for chrome motion (content keeps OhMy's overshoot). One lane."
+    },
+    {
+      "id": "I7b",
+      "title": "Glass chrome: status capsule (connection, sync progress)",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7a"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Native glass, tinted from the palette; native springs for chrome motion (content keeps OhMy's overshoot). One lane."
+    },
+    {
+      "id": "I7c",
+      "title": "Glass chrome: FAB menu: morphing glass (GlassEffectContainer)",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7b"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Native glass, tinted from the palette; native springs for chrome motion (content keeps OhMy's overshoot). One lane."
+    },
+    {
+      "id": "I7d",
+      "title": "Glass chrome: selection toolbar (the ActionPill's job)",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7c"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Native glass, tinted from the palette; native springs for chrome motion (content keeps OhMy's overshoot). One lane."
+    },
+    {
+      "id": "I7e",
+      "title": "Glass chrome: viewer controls: close, share, delete, info toggle",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7d"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Native glass, tinted from the palette; native springs for chrome motion (content keeps OhMy's overshoot). One lane."
+    },
+    {
+      "id": "I8",
+      "title": "Settings as a SwiftUI form bound to shared preferences",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I4"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Theme picker with palette swatches, carousel style, date style, layout, confirm delete, RAW downloads."
+    },
+    {
+      "id": "I9",
+      "title": "Connection sheet",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I4"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "SSID and password fields, connect/disconnect, error text, from the ViewModel."
+    },
+    {
+      "id": "I10",
+      "title": "Native alerts and share sheet",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7e"
+      ],
+      "touches": [
+        "iosApp/**"
+      ],
+      "brief": "Delete confirmation with 'Don't ask again'; UIActivityViewController for app-stored photos."
+    },
+    {
+      "id": "I11",
+      "title": "Coil 3 on iOS with an ImageIO decoder that downsamples; full-resolution zoom",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "U8",
+        "I6"
+      ],
+      "touches": [
+        "shared/**"
+      ],
+      "brief": "Thumbnails and screen-sized images decoded at size by ImageIO; full size only when zoomed. Memory test: ten full-size zooms in a row."
+    },
+    {
+      "id": "I12",
+      "title": "Gestures and system UI: back swipe vs pager, status bar, haptics",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7e"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "The interactive back swipe must not fight the photo pager; the viewer hides the status bar through its hosting controller; UIFeedbackGenerator where Android uses haptics."
+    },
+    {
+      "id": "I13",
+      "title": "iOS tests: Compose UI tests and an XCUITest smoke run",
+      "milestone": "M3",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I7e"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Launch in fake mode, open a photo, zoom, close, open settings, change theme."
+    },
+    {
+      "id": "G4",
+      "title": "Gate: iOS MVP visual sign-off",
+      "milestone": "M3",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "I8",
+        "I9",
+        "I10",
+        "I11",
+        "I12",
+        "I13"
+      ],
+      "touches": [],
+      "brief": "On an iPhone, fake data."
+    },
+    {
+      "id": "N1",
+      "title": "POSIX socket transport for iOS",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C4e",
+        "I1"
+      ],
+      "touches": [
+        "core/ptpip/**"
+      ],
+      "brief": "Non-blocking connect with timeout, bound to the Wi-Fi interface (IP_BOUND_IF), TCP_NODELAY, SO_KEEPALIVE, full-write loop, read timeout, shutdown() to unblock reads on close. Tested against a loopback server in iosTest."
+    },
+    {
+      "id": "N2",
+      "title": "iOS CameraNetwork: NEHotspotConfiguration",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I3"
+      ],
+      "touches": [
+        "shared/**",
+        "iosApp/**",
+        "core/sync/**"
+      ],
+      "brief": "joinOnce = false; verify the SSID; camera address from the route table with a fallback; removeConfiguration on disconnect. Needs the Hotspot entitlement (R7's account work)."
+    },
+    {
+      "id": "N3",
+      "title": "Local network permission and connect retries",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "N1"
+      ],
+      "touches": [
+        "iosApp/**",
+        "core/sync/**"
+      ],
+      "brief": "NSLocalNetworkUsageDescription; keep retrying while the permission prompt is up."
+    },
+    {
+      "id": "N4",
+      "title": "iOS PhotoStore and ExifReader",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C5b",
+        "I3"
+      ],
+      "touches": [
+        "shared/**",
+        "core/**"
+      ],
+      "brief": "Files in app storage, written to a temp file then renamed; EXIF via ImageIO with a parity test against a committed Zf JPEG fixture."
+    },
+    {
+      "id": "N5",
+      "title": "Keychain credentials, UserDefaults preferences",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C5a",
+        "I3"
+      ],
+      "touches": [
+        "shared/**",
+        "iosApp/**"
+      ],
+      "brief": "The camera password in the Keychain; preferences in UserDefaults under the same keys as Android's, so a future backup or sync can share them."
+    },
+    {
+      "id": "N6",
+      "title": "App lifecycle: resume, background grace, catch-up",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "C5g",
+        "N1",
+        "N2",
+        "N3",
+        "N4",
+        "N5"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**",
+        "core/sync/**"
+      ],
+      "brief": "Reconnect on scene activation; beginBackgroundTask to finish the download in flight; the ledger fetches what was missed."
+    },
+    {
+      "id": "N7",
+      "title": "Developer guide: simulator talking to a real camera",
+      "milestone": "M4",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "N1"
+      ],
+      "touches": [
+        "docs/**"
+      ],
+      "brief": "Mac joined to the camera's Wi-Fi, simulator running PTP/IP through it."
+    },
+    {
+      "id": "G5",
+      "title": "Gate: Zf and iPhone",
+      "milestone": "M4",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "N6",
+        "N7"
+      ],
+      "touches": [],
+      "brief": "200 shots without loss or duplicates; RAW+JPEG; drop mid-transfer; wrong password; cellular on; lock and unlock. TestFlight build."
+    },
+    {
+      "id": "P1",
+      "title": "'Also save to Photos'",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "N4"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Add-only permission; RAW stored with its JPEG as one asset."
+    },
+    {
+      "id": "P2",
+      "title": "Albums through PhotoKit, in the shared viewer",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "N4",
+        "I11"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Limited access included; a Coil fetcher for PHAssets."
+    },
+    {
+      "id": "P3",
+      "title": "Delete from Photos albums",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "P2"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "The system confirms."
+    },
+    {
+      "id": "P4",
+      "title": "Share or open RAW via the share sheet",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I10"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Document the missing 'edit in' equivalent."
+    },
+    {
+      "id": "P5",
+      "title": "'Open in OhMy' for images",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I6"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Document types; opens the shared viewer."
+    },
+    {
+      "id": "P6",
+      "title": "iPad drag-out",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "I6"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "Compose drag and drop source on the grid."
+    },
+    {
+      "id": "P7",
+      "title": "Live Activity for sync progress; BGContinuedProcessingTask spike",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "N6"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "The spike reports what's allowed before anything ships."
+    },
+    {
+      "id": "P8",
+      "title": "Accessibility",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G4"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "VoiceOver on content and chrome, Dynamic Type in chrome, Reduce Transparency."
+    },
+    {
+      "id": "P9",
+      "title": "Privacy manifest, glass app icon, launch screen",
+      "milestone": "M5",
+      "kind": "logic",
+      "gate": "auto",
+      "depends_on": [
+        "G4"
+      ],
+      "touches": [
+        "iosApp/**",
+        "shared/**"
+      ],
+      "brief": "PrivacyInfo.xcprivacy with required-reason APIs (UserDefaults, file timestamps); icon made in Icon Composer for the glass look."
+    },
+    {
+      "id": "G6",
+      "title": "Gate: release",
+      "milestone": "M5",
+      "kind": "gate",
+      "gate": "human",
+      "depends_on": [
+        "G5",
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9"
+      ],
+      "touches": [],
+      "brief": "Every parity row done or written up as a platform difference; signing, TestFlight, Play internal track."
+    }
+  ]
+}

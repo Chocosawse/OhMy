@@ -1,0 +1,12 @@
+# The KMP migration's rails (docs/kmp/PLAN.md): with "require review from code owners" on master,
+# no PR changing these lands without a person, however its checks look.
+/.github/                                 @Chocosawse
+/CLAUDE.md                                @Chocosawse
+/.claude/                                 @Chocosawse
+/docs/kmp/tasks.json                      @Chocosawse
+/tools/kmp/check_platform_imports.py      @Chocosawse
+/tools/kmp/tasks.py                       @Chocosawse
+/app/src/test/screenshots/                @Chocosawse
+/app/contract/                            @Chocosawse
+/app/src/test/java/com/ohmy/zfsync/screenshots/   @Chocosawse
+/app/src/test/java/com/ohmy/zfsync/contract/      @Chocosawse
