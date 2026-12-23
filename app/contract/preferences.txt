@@ -1,0 +1,4 @@
+camera_credentials: password=String, ssid=String
+gallery: carousel_style=String, confirm_delete=Boolean, date_style=String, home_layout=String, show_photo_info=Boolean
+sync: download_raws=Boolean, last_sync_millis=Long
+theme: palette_name=String
