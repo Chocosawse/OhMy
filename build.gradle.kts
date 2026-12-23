@@ -5,4 +5,5 @@ plugins {
     // here only pins the Kotlin Gradle plugin, and so the compiler, to libs.versions.kotlin.
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.roborazzi) apply false
 }
