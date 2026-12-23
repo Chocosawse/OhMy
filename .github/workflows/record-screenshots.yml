@@ -1,0 +1,75 @@
+# Records screenshot baselines on CI, where verification runs: rendering differs between operating
+# systems, so baselines from a laptop would never match. A person starts it, never an agent (see
+# CLAUDE.md), by adding the `record-screenshots` label to a PR, or from the Actions tab once this
+# file is on master. It commits the baselines to the PR's branch and verifies them; review the
+# images in the PR's file view before merging.
+#
+# Pushes made with GITHUB_TOKEN don't start other workflows, so the PR's Android check still shows
+# the run from before the recording: this job's own verify step is the check that the new
+# baselines hold, and the next push (or closing and reopening the PR) refreshes the Android check.
+name: Record screenshots
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+  pull-requests: write
+
+jobs:
+  record:
+    if: >
+      (github.event_name == 'pull_request' && github.event.label.name == 'record-screenshots'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GPR_USER: ${{ github.actor }}
+      GPR_KEY: ${{ secrets.CS_DESIGN_READ_TOKEN || github.token }}
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BRANCH }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Record
+        run: |
+          rm -rf app/src/test/screenshots
+          ./gradlew -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" :app:recordRoborazziDebug --tests '*PreviewScreenshotTest'
+
+      - name: Verify the new baselines hold
+        run: ./gradlew -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" :app:verifyRoborazziDebug --tests '*PreviewScreenshotTest'
+
+      - name: Commit the baselines to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A app/src/test/screenshots
+          if git diff --cached --quiet; then
+            echo "Baselines unchanged."
+          else
+            git commit -m "Record screenshot baselines (run ${GITHUB_RUN_ID})"
+            git push origin "HEAD:$BRANCH"
+          fi
+
+      - name: Take the label off, so adding it again records again
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --remove-label record-screenshots || true

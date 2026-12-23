@@ -1,0 +1,89 @@
+# KMP migration rail R2 (docs/kmp/PLAN.md): the checks every PR must pass before it can land.
+# Their job names (android, platform-imports, tasks) are required status checks on master, with
+# ai-review (posted by the reviewer agent). Changing this file needs a person: see CODEOWNERS.
+#
+# It runs what rails R3 to R6 added: screenshots (app/src/test/screenshots, recorded by the
+# record-screenshots workflow), the Android contract (app/contract), the platform-import
+# allowlist (tools/kmp) and the task graph (docs/kmp/tasks.json).
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # cs-design comes from GitHub Packages. Grant this repo read access on the package's settings
+  # page and GITHUB_TOKEN is enough; otherwise set a CS_DESIGN_READ_TOKEN secret (read:packages).
+  packages: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GPR_USER: ${{ github.actor }}
+      GPR_KEY: ${{ secrets.CS_DESIGN_READ_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Robolectric downloads an Android image per SDK level on first use (several hundred MB,
+      # slow enough to look like a hang); cached by the versions it depends on.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Unit, screenshot and contract tests, lint, debug build
+        run: >
+          ./gradlew --continue
+          -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY"
+          :app:verifyRoborazziDebug
+          :core:model:testDebugUnitTest
+          :app:verifyReleaseAndroidContract
+          :app:lintDebug
+          :app:assembleDebug
+
+      # What changed, when screenshots differ: *_compare.png shows baseline, actual and the diff.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports
+            core/*/build/reports
+          retention-days: 14
+
+  platform-imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Platform imports only in allowlisted files; the allowlist only shrinks
+        env:
+          ALLOW_ALLOWLIST_GROWTH: ${{ contains(github.event.pull_request.labels.*.name, 'rails-change') && '1' || '0' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/kmp/check_platform_imports.py --summary ${BASE:+--base "$BASE"}
+
+  tasks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Task graph is valid
+        run: python3 tools/kmp/tasks.py validate
